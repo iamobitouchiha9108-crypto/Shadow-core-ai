@@ -15,7 +15,7 @@ Requires only: numpy   (pip install numpy)
 
 Run:
   python3 shadow_core_ai.py                  interactive chat
-  python3 shadow_core_ai.py web              dashboard on http://127.0.0.1:8000
+  python3 shadow_core_ai.py web              dashboard on htt
   python3 shadow_core_ai.py train data.jsonl train the local model
   python3 shadow_core_ai.py ask "17*4+sqrt(81)"
   python3 shadow_core_ai.py status
