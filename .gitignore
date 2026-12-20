@@ -1,0 +1,4 @@
+shadow_data/
+__pycache__/
+*.pyc
+*.bak

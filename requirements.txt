@@ -1,0 +1,2 @@
+# Core build uses only Python standard library. NumPy can be added for later neural experiments.
+numpy>=2.0
