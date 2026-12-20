@@ -30,6 +30,9 @@ Working now:
 - Local web dashboard.
 - SQLite memory proposals and owner approval.
 - Basic event audit.
+- Real-time local defensive status and HTTP audit display.
+- Loopback-only binding unless external binding is explicitly enabled.
+- HTTP size limits and defensive browser security headers.
 - Owner PIN verification when configured before first launch.
 - Emergency security lock.
 - Private/loopback IP scope validation (validation only, no scan).

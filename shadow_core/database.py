@@ -1,4 +1,5 @@
 import sqlite3
+from datetime import datetime, timezone
 from .config import DB_PATH
 
 def connect():
@@ -41,3 +42,13 @@ def initialize():
 def audit(event, detail):
     with connect() as db:
         db.execute("INSERT INTO audit_log(event,detail) VALUES(?,?)", (event, detail))
+
+def recent_audit(limit=50):
+    limit = max(1, min(int(limit), 200))
+    with connect() as db:
+        rows = db.execute(
+            "SELECT id,event,detail,created_at FROM audit_log "
+            "ORDER BY id DESC LIMIT ?",
+            (limit,),
+        ).fetchall()
+    return [dict(row) for row in rows]

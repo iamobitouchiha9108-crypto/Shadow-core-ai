@@ -8,6 +8,7 @@ from .owner import initialize_owner_pin, verify_owner, security_locked, set_secu
 from .security import check_target, local_diagnostics
 from .voice import VoiceAdapter
 from .calls import CallAdapter
+from .defense import RealtimeDefenseMonitor
 
 STYLE = """
 <style>
@@ -21,6 +22,8 @@ button{background:#0b5136;cursor:pointer}button:hover{background:#11754a}a{color
 .wide{grid-column:1/-1}.warn{color:#ffd27d}
 </style>
 """
+
+defense_monitor = RealtimeDefenseMonitor()
 
 def page(message=""):
     pending_rows = pending()
@@ -41,6 +44,8 @@ def page(message=""):
     <section><h2>APPROVED MEMORY</h2><ul>{memory_html}</ul></section>
     <section><h2>CYBER DEFENCE</h2><form method='post' action='/validate'><input name='target' placeholder='Private IP e.g. 192.168.1.1' required><br><button>Validate target scope</button></form><p class='warn'>Validation only. No scanning or exploitation is performed.</p><pre>{html.escape(str(local_diagnostics()))}</pre></section>
     <section><h2>VOICE & CALL ADAPTERS</h2><pre>{html.escape(str(VoiceAdapter().status()))}</pre><pre>{html.escape(str(CallAdapter().status()))}</pre></section>
+    <section class='wide'><h2>REAL-TIME DEFENCE</h2><p>Local-only request and audit monitoring.</p><pre id='defence'>Loading defensive status...</pre><script>
+async function refreshDefence(){{try{{const r=await fetch('/api/defence/status',{{cache:'no-store'}});document.getElementById('defence').textContent=JSON.stringify(await r.json(),null,2)}}catch(e){{document.getElementById('defence').textContent='Monitoring unavailable'}}}};refreshDefence();setInterval(refreshDefence,3000)</script></section>
     <section><h2>OWNER SECURITY</h2><form method='post' action='/lock'><input name='pin' type='password' placeholder='Owner PIN' required><br><button name='action' value='lock'>Emergency lock</button><button name='action' value='unlock'>Unlock</button></form><p class='muted'>Set SHADOW_OWNER_PIN before first startup. Never share it.</p></section>
     <section><h2>SYSTEM COMMANDS</h2><pre>help | status | memory | security | devices | diagnostics | voice | calls | dashboard | backup | owner | exit</pre></section>
     <section class='wide'><h2>EVENT</h2><p>{html.escape(message)}</p><small>Bound to 127.0.0.1 by default. Do not expose this dashboard directly to the public internet.</small></section>
@@ -50,18 +55,35 @@ class Handler(BaseHTTPRequestHandler):
     def respond(self, body, status=200, content_type="text/html; charset=utf-8"):
         data = body.encode()
         self.send_response(status); self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(data))); self.end_headers(); self.wfile.write(data)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'")
+        self.end_headers()
+        defense_monitor.record_request(self.command, urlparse(self.path).path, status)
+        self.wfile.write(data)
 
     def do_GET(self):
         path = urlparse(self.path).path
         if path == "/api/status":
             self.respond(json.dumps({"app": APP_NAME, "version": VERSION, "owner": OWNER_NAME,
                                      "security_locked": security_locked()}), content_type="application/json")
+        elif path == "/api/defence/status":
+            self.respond(json.dumps(defense_monitor.snapshot()),
+                         content_type="application/json")
         else:
             self.respond(page())
 
     def do_POST(self):
-        length = int(self.headers.get("Content-Length", "0"))
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            self.respond("Invalid content length", 400)
+            return
+        if length > 65536:
+            self.respond("Request body too large", 413)
+            return
         data = parse_qs(self.rfile.read(length).decode())
         path = urlparse(self.path).path
         try:
