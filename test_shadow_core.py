@@ -294,7 +294,7 @@ class ShadowCoreUpgradeTests(unittest.TestCase):
     def test_14_updater_and_version_api(self):
         st, ver, _ = self._http_json("GET", "/api/version")
         self.assertEqual(st, 200)
-        self.assertEqual(ver["version"], "3.4.1")
+        self.assertEqual(ver["version"], "3.5.0")
         self.assertTrue(ver["compatibility"]["python_ok"])
         self.assertIn("release_notes_preview", ver)
 
@@ -332,11 +332,22 @@ class ShadowCoreUpgradeTests(unittest.TestCase):
         self.assertIn("security", hack["output"].lower())
         self.assertNotIn("i don't have a verified offline answer", hack["output"].lower())
 
-        # Percentage & unit conversions
-        pct = execute_command("500 ka 18%")
-        self.assertIn("90", pct["output"])
-        conv = execute_command("10 km to miles")
-        self.assertIn("6.2137", conv["output"])
+        # Jarvis v3.5.0 tasks, briefing, planner, passgen, sha256, sqrt, storage & unit conversions
+        tk = execute_command("task add Finish UI review")
+        self.assertTrue(tk["ok"])
+        self.assertIn("Finish UI review", execute_command("tasks")["output"])
+        brief = execute_command("briefing")
+        self.assertIn("BRIEFING", brief["output"])
+        plan = execute_command("plan Launch my app")
+        self.assertIn("Execution Plan", plan["output"])
+        pw = execute_command("passgen 20")
+        self.assertIn("20 chars", pw["output"])
+        sh = execute_command("sha256: shadow")
+        self.assertIn("SHA-256", sh["output"])
+        self.assertIn("12", execute_command("sqrt(144)")["output"])
+        self.assertIn("90", execute_command("500 ka 18%")["output"])
+        self.assertIn("6.2137", execute_command("10 km to miles")["output"])
+        self.assertIn("10240", execute_command("10 gb to mb")["output"])
 
         # Teach SHADOW right from the terminal and verify retrieval
         learned = execute_command("seekh lo mera favourite color neon green hai")

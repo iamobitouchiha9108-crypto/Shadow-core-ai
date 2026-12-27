@@ -103,6 +103,7 @@ from .owner import (
 )
 from .security import authorized_local_port_check, check_target, local_diagnostics, run_config_audit
 from .terminal import execute_command
+from .tasks import add_task, complete_task, delete_task, list_tasks
 from .updater import check_for_updates, prepare_update_backup, update_preferences, version_status
 from .train_mode import add_record as add_train_record, delete_record as delete_train_record, export_jsonl, import_jsonl, list_records as list_train_records, train_status
 from .voice import VoiceAdapter, list_voice_history, log_voice_event
@@ -416,6 +417,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.respond_json(version_status())
                 return
 
+            if path == "/api/tasks":
+                self.respond_json({"tasks": list_tasks(include_done=qs.get("all", ["0"])[0] == "1")})
+                return
+
             if path == "/api/db/stats":
                 self.respond_json({"stats": database_stats(), "backups": list_backups(), "audit": recent_audit(60)})
                 return
@@ -545,6 +550,18 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/memory/propose":
                 created = propose_memory(body.get("content", ""), body.get("category", "general"), source="dashboard")
                 self.respond_json({"ok": True, "created": created})
+                return
+
+            if path == "/api/tasks/add":
+                self.respond_json(add_task(body.get("title", ""), body.get("priority", "normal"), body.get("due_note", "")))
+                return
+
+            if path == "/api/tasks/done":
+                self.respond_json({"ok": complete_task(int(body.get("id", 0)), bool(body.get("done", True)))})
+                return
+
+            if path == "/api/tasks/delete":
+                self.respond_json({"ok": delete_task(int(body.get("id", 0)))})
                 return
 
             if path == "/api/security/validate":

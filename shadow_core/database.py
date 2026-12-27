@@ -211,6 +211,14 @@ CREATE TABLE IF NOT EXISTS protected_prompts (
     locked INTEGER NOT NULL DEFAULT 1,
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+CREATE TABLE IF NOT EXISTS tasks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL,
+    priority TEXT NOT NULL DEFAULT 'normal',
+    due_note TEXT NOT NULL DEFAULT '',
+    done INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 """
 
 
@@ -433,7 +441,7 @@ def database_stats() -> dict:
         "memory", "audit_log", "devices", "settings", "sessions", "secrets",
         "conversations", "messages", "voice_history", "permissions", "modules",
         "training_records", "automation_rules", "error_logs", "comm_queue",
-        "protected_prompts",
+        "protected_prompts", "tasks",
     ]
     counts = {}
     with db_session() as db:

@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.5.0 — 2026-12-27
+- **Jarvis-Grade Own Engine (`shadow_core/own_engine.py`):** Executive `briefing`, persistent SQLite tasks (`task add`, `tasks`, `done`), multi-step planner (`plan <goal>`), offline code templates (`code python|html|sql`), crypto/utility toolkit (`passgen`, `sha256`, `b64enc`/`b64dec`, `uuid`, `words`), Math Pro (`sqrt`, `sin`, `cos`, `log`), data storage conversions (`gb`/`mb`/`kb`), and 16-topic BM25 KB.
+- **Persistent Tasks API (`shadow_core/tasks.py`):** `GET /api/tasks`, `POST /api/tasks/add`, `/api/tasks/done`, `/api/tasks/delete`.
+- **Upgraded Standalone Android APK (`dist/shadow-core-ai-v3.5.0-jarvis.apk`):** Matching native Java `ShadowOwnBrain` v3.5 with briefing, tasks, planner, codegen, utilities, math pro, persistent memory, single persistent terminal (`MATRIX` | `BLUE HUD`), native voice + TTS, and verified v2+v3 APK signatures.
+- **Security note:** Never hardcode or commit owner passwords in source code or GitHub — configure owner PIN locally via `.env` or **Owner Control**.
+
 ## 3.4.0 — 2026-12-27
 - **Single persistent terminal mode:** Only ONE terminal stays active (`MATRIX TERMINAL` or `BLUE HUD`, persisted across reloads); removed duplicate `DUAL SCREEN` clutter and duplicate sidebar `Terminal` tab.
 - **Direct AI conversation inside the terminal:** Both Matrix and Blue HUD terminals now support direct Hinglish/Hindi/Urdu/English chat and voice input (`🎤`) alongside safe system commands.

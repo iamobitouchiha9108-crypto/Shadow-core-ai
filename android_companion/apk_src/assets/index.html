@@ -133,31 +133,31 @@
       <div class="stat"><span>ENGINE</span><strong>OWN AI</strong></div>
       <div class="stat"><span>BATTERY</span><strong id="st-bat">—</strong></div>
       <div class="stat"><span>STATUS</span><strong>ONLINE</strong></div>
-      <div class="stat"><span>VERSION</span><strong>v3.4.0</strong></div>
+      <div class="stat"><span>VERSION</span><strong>v3.5.0</strong></div>
     </div>
   </section>
 
   <main class="term-wrap">
     <div class="term-head">
-      <span id="term-label">MATRIX TERMINAL // OWN ENGINE</span>
+      <span id="term-label">MATRIX TERMINAL // JARVIS ENGINE</span>
       <span id="voice-state">READY</span>
     </div>
-    <pre id="term-out">SHADOW-CORE-AI v3.4.0 (Standalone Own Engine) ready.
-Seedha baat karo (e.g. "hi shadow", "kaise ho", "yaad rakh mera naam ...", "125*48") ya command chalao ("status", "memory", "help", "clear").</pre>
+    <pre id="term-out">SHADOW-CORE-AI v3.5.0 — At your service.
+Try: "briefing", "tasks", "task add <kaam>", "plan <goal>", "passgen", "sqrt(144)", "500 ka 18%", "10 gb to mb", "yaad rakh ...", ya "help".</pre>
   </main>
 
   <div class="chips">
-    <button class="chip" data-cmd="hi shadow">hi shadow</button>
-    <button class="chip" data-cmd="kaise ho">kaise ho</button>
+    <button class="chip" data-cmd="briefing">briefing</button>
+    <button class="chip" data-cmd="tasks">tasks</button>
+    <button class="chip" data-cmd="passgen">passgen</button>
     <button class="chip" data-cmd="status">status</button>
-    <button class="chip" data-cmd="memory">memory</button>
     <button class="chip" data-cmd="help">help</button>
     <button class="chip" data-cmd="clear">clear</button>
   </div>
 
   <form class="composer" id="term-form">
     <button type="button" class="btn-icon" id="btn-mic" title="Voice input">🎤</button>
-    <input id="cmd-input" type="text" placeholder="Baat karo ya command likho..." autocomplete="off">
+    <input id="cmd-input" type="text" placeholder="Message ya command..." autocomplete="off">
     <button type="submit" class="btn-send">SEND</button>
   </form>
 </div>
@@ -176,7 +176,7 @@ Seedha baat karo (e.g. "hi shadow", "kaise ho", "yaad rakh mera naam ...", "125*
     document.body.className = "mode-" + mode;
     $("btn-mx").classList.toggle("active", mode === "matrix");
     $("btn-hud").classList.toggle("active", mode === "hud");
-    $("term-label").textContent = mode === "hud" ? "BLUE HUD // OWN ENGINE" : "MATRIX TERMINAL // OWN ENGINE";
+    $("term-label").textContent = mode === "hud" ? "BLUE HUD // JARVIS ENGINE" : "MATRIX TERMINAL // JARVIS ENGINE";
     localStorage.setItem("shadow_ui_mode", mode);
     if (window.ShadowAndroid && ShadowAndroid.saveMode) ShadowAndroid.saveMode(mode);
   }
