@@ -1,0 +1,14 @@
+[Unit]
+Description=SHADOW-CORE-AI Personal AI Operating Assistant
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Shadow-core-ai
+ExecStart=/usr/bin/env bash %h/Shadow-core-ai/start.sh
+ExecStop=/usr/bin/env bash %h/Shadow-core-ai/stop.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

@@ -32,7 +32,7 @@ HOST = requested_host if allow_external or requested_host in ("127.0.0.1", "::1"
 PORT = int(os.getenv("SHADOW_PORT", "8000"))
 
 OPERATING_MODE = os.getenv("SHADOW_MODE", "local").strip().lower()
-if OPERATING_MODE not in ("local", "server"):
+if OPERATING_MODE not in ("local", "cloud", "hybrid", "server"):
     OPERATING_MODE = "local"
 
 MAX_BODY_BYTES = int(os.getenv("SHADOW_MAX_BODY_BYTES", str(4 * 1024 * 1024)))

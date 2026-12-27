@@ -103,6 +103,7 @@ from .owner import (
 )
 from .security import authorized_local_port_check, check_target, local_diagnostics, run_config_audit
 from .terminal import execute_command
+from .updater import check_for_updates, prepare_update_backup, update_preferences, version_status
 from .train_mode import add_record as add_train_record, delete_record as delete_train_record, export_jsonl, import_jsonl, list_records as list_train_records, train_status
 from .voice import VoiceAdapter, list_voice_history, log_voice_event
 
@@ -411,6 +412,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.respond_json({"errors": list_errors(include_resolved=True, limit=80)})
                 return
 
+            if path == "/api/version":
+                self.respond_json(version_status())
+                return
+
             if path == "/api/db/stats":
                 self.respond_json({"stats": database_stats(), "backups": list_backups(), "audit": recent_audit(60)})
                 return
@@ -707,6 +712,15 @@ class Handler(BaseHTTPRequestHandler):
                 self.respond_json(create_backup(body.get("label", "manual")))
             elif path == "/api/db/restore":
                 self.respond_json(restore_backup(body.get("filename", "")))
+            elif path == "/api/updates/check":
+                self.respond_json(check_for_updates())
+            elif path == "/api/updates/backup":
+                self.respond_json(prepare_update_backup())
+            elif path == "/api/updates/prefs":
+                self.respond_json(update_preferences(
+                    auto_check=body.get("auto_update_check"),
+                    auto_update=body.get("auto_update_enabled"),
+                ))
             else:
                 self.respond_json({"error": "Not found"}, 404)
         except OverflowError as exc:
@@ -774,7 +788,7 @@ def main(mode: str | None = None, host: str | None = None, port: int | None = No
     initialize()
     initialize_owner_pin()
     mp = verify_master_prompt()
-    if mode in ("local", "server"):
+    if mode in ("local", "cloud", "hybrid", "server"):
         set_setting("operating_mode", mode)
 
     print(f"{config.APP_NAME} v{config.VERSION}")

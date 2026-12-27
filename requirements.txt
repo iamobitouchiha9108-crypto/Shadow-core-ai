@@ -1,2 +1,6 @@
-# Core build uses only Python standard library. NumPy can be added for later neural experiments.
-numpy>=2.0
+# SHADOW-CORE-AI v3.3.0
+# Core build runs using ONLY Python's standard library (zero mandatory pip installs!).
+# Optional packages below enhance security & future features if available on your platform:
+# cryptography>=42.0   # Optional: Fernet AES-128-CBC + HMAC secret vault (otherwise uses stdlib fallback)
+# numpy>=2.0           # Optional: Numerical experiments
+# pypdf>=4.0           # Optional: Full compressed PDF text extraction

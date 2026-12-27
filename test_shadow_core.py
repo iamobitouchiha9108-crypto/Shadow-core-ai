@@ -291,6 +291,34 @@ class ShadowCoreUpgradeTests(unittest.TestCase):
         self.assertEqual(st, 200)
         self.assertEqual(status_data["version"], config.VERSION)
 
+    def test_14_updater_and_version_api(self):
+        st, ver, _ = self._http_json("GET", "/api/version")
+        self.assertEqual(st, 200)
+        self.assertEqual(ver["version"], "3.3.0")
+        self.assertTrue(ver["compatibility"]["python_ok"])
+        self.assertIn("release_notes_preview", ver)
+
+        st, data, hdrs = self._http_json("POST", "/api/owner/login", {"pin": "NewStrong#2027"})
+        self.assertEqual(st, 200)
+        cookie = hdrs.get("Set-Cookie", "").split(";")[0]
+        csrf = data["csrf_token"]
+
+        st, bk, _ = self._http_json(
+            "POST", "/api/updates/backup", {},
+            headers={"Cookie": cookie, "X-CSRF-Token": csrf},
+        )
+        self.assertEqual(st, 200)
+        self.assertIn("backup", bk)
+        self.assertIn("rollback_commit", bk)
+
+        st, prefs, _ = self._http_json(
+            "POST", "/api/updates/prefs", {"auto_update_check": True, "auto_update_enabled": False},
+            headers={"Cookie": cookie, "X-CSRF-Token": csrf},
+        )
+        self.assertEqual(st, 200)
+        self.assertTrue(prefs["auto_update_check"])
+        self.assertFalse(prefs["auto_update_enabled"])
+
 
 if __name__ == "__main__":
     unittest.main()

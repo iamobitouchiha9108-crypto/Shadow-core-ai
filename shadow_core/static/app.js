@@ -936,6 +936,20 @@
 
     const db = await api("/api/db/stats");
     $("db-stats-box").textContent = JSON.stringify(db.stats, null, 2);
+    if ($("owner-op-mode") && data.settings?.operating_mode) {
+      $("owner-op-mode").value = data.settings.operating_mode;
+    }
+    const ver = await api("/api/version");
+    if ($("version-status-box")) {
+      $("version-status-box").textContent = JSON.stringify({
+        version: ver.version,
+        commit: ver.commit,
+        branch: ver.branch,
+        compatibility: ver.compatibility,
+        last_update_check: ver.last_update_check,
+        backups_count: ver.backups_count,
+      }, null, 2);
+    }
     $("backups-list").innerHTML = (db.backups || []).map((b) => `
       <div class="list-card">
         <div class="list-card-top">
@@ -1257,7 +1271,10 @@
           base_url: $("ai-base-url").value, temperature: parseFloat($("ai-temp").value),
           truthfulness_strict: $("ai-strict").checked,
         });
-        toast("AI configuration updated.", "ok");
+        if ($("owner-op-mode")) {
+          await api("/api/settings", "POST", { operating_mode: $("owner-op-mode").value });
+        }
+        toast("AI configuration & mode updated.", "ok");
         refreshOverview();
       } catch (err) { toast(err.message, "error"); }
     });
@@ -1272,6 +1289,21 @@
     });
     $("btn-create-backup").addEventListener("click", async () => {
       try { const r = await api("/api/db/backup", "POST", { label: "owner" }); toast(`Backup created: ${r.filename}`, "ok"); loadOwnerPanel(); } catch (err) { toast(err.message, "error"); }
+    });
+    $("btn-check-updates")?.addEventListener("click", async () => {
+      try {
+        const r = await api("/api/updates/check", "POST", {});
+        $("update-check-result").hidden = false;
+        $("update-check-result").textContent = `${r.reason} (local: ${r.local_version} / ${r.local_commit}, remote: ${r.remote_version || "n/a"} / ${r.remote_commit || "n/a"})`;
+        loadOwnerPanel();
+      } catch (err) { toast(err.message, "error"); }
+    });
+    $("btn-update-backup")?.addEventListener("click", async () => {
+      try {
+        const r = await api("/api/updates/backup", "POST", {});
+        toast(`Pre-update backup saved: ${r.backup.filename} (rollback commit ${r.rollback_commit.slice(0, 7)})`, "ok");
+        loadOwnerPanel();
+      } catch (err) { toast(err.message, "error"); }
     });
   }
 
