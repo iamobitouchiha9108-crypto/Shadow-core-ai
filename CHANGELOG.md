@@ -1,5 +1,15 @@
 # Changelog
 
+## 3.6.0 — 2026-12-27
+- **Properly Rebuilt Android App (`dist/shadow-core-ai-v3.6.0-app.apk`):**
+  - Fixed **Android 15 (`targetSdk 35`) edge-to-edge WindowInsets** (status bar, punch-hole/notch, navigation bar, and keyboard IME overlap).
+  - Fixed **Android 11–15 `<queries>`** in `AndroidManifest.xml` so native `SpeechRecognizer` & `TextToSpeech` work cleanly.
+  - Added dark splash theme (`res/values/styles.xml`, `colors.xml`), `hardwareAccelerated="true"`, proper `<adaptive-icon>`, and `roundIcon`.
+  - Brand-new **5-tab mobile app UI** (`TERMINAL`, `TASKS`, `MEMORY`, `TOOLS`, `SETTINGS`) with rich Markdown chat bubbles, copy/speak buttons, keyboard-aware hero collapse, dark scrollbars, and real live Android telemetry (**Battery %, RAM %, Free Storage, Network**).
+  - Added optional on-device **Google Gemini / OpenAI (ChatGPT) API** connector (`CloudAiClient.java`) storing owner keys privately on-device only.
+  - Added local **App PIN Lock** screen (salted SHA-256, zero hardcoded passwords).
+  - Verified v2+v3 APK signatures via `apksigner` and visually inspected at `390x844` mobile viewport.
+
 ## 3.5.0 — 2026-12-27
 - **Jarvis-Grade Own Engine (`shadow_core/own_engine.py`):** Executive `briefing`, persistent SQLite tasks (`task add`, `tasks`, `done`), multi-step planner (`plan <goal>`), offline code templates (`code python|html|sql`), crypto/utility toolkit (`passgen`, `sha256`, `b64enc`/`b64dec`, `uuid`, `words`), Math Pro (`sqrt`, `sin`, `cos`, `log`), data storage conversions (`gb`/`mb`/`kb`), and 16-topic BM25 KB.
 - **Persistent Tasks API (`shadow_core/tasks.py`):** `GET /api/tasks`, `POST /api/tasks/add`, `/api/tasks/done`, `/api/tasks/delete`.

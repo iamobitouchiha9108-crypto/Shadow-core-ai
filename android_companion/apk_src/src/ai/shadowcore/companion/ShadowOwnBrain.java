@@ -1,11 +1,16 @@
 package ai.shadowcore.companion;
 
+import android.app.ActivityManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.net.ConnectivityManager;
+import android.net.NetworkCapabilities;
 import android.os.BatteryManager;
 import android.os.Build;
+import android.os.Environment;
+import android.os.StatFs;
 import android.util.Base64;
 
 import org.json.JSONArray;
@@ -22,51 +27,52 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * SHADOW-CORE-AI v3.5.0 Standalone Native Brain (Jarvis-Grade Local Engine).
- * Zero Ollama required, zero hardcoded passwords or API keys.
+ * SHADOW-CORE-AI v3.6.0 Native Brain + Real Device Telemetry + Persistent Tasks/Memory/Chat.
+ * Zero hardcoded secrets or passwords.
  */
 public class ShadowOwnBrain {
     private static final String PREF_MEM = "shadow_own_memory";
     private static final String KEY_ITEMS = "items_json";
     private static final String KEY_TASKS = "tasks_json";
+    private static final String KEY_CHAT = "chat_history_json";
 
     private static final String[][] KB = new String[][]{
         {"python loop for while function list dict coding api",
-         "Python: `for i in range(5): print(i)`, function `def naam(x): return x*2`, list `[1,2,3]`, dict `{'a':1}`.",
-         "Python: `for i in range(5): print(i)`, function `def fn(x): return x*2`, list `[1,2,3]`, dict `{'a':1}`."},
+         "Python quick ref:\n`for i in range(5): print(i)` (loop)\n`def naam(x): return x*2` (function)\nList `[1,2,3]` · Dict `{'a':1}`",
+         "Python quick ref:\n`for i in range(5): print(i)` (loop)\n`def fn(x): return x*2` (function)\nList `[1,2,3]` · Dict `{'a':1}`"},
         {"termux pkg install command linux storage git",
-         "Termux: pkg update && pkg upgrade | pkg install python git termux-api | termux-setup-storage | bash start.sh",
-         "Termux: pkg update && pkg upgrade | pkg install python git termux-api | termux-setup-storage | bash start.sh"},
+         "Termux commands:\n`pkg update && pkg upgrade`\n`pkg install python git termux-api`\n`termux-setup-storage` · `bash start.sh`",
+         "Termux commands:\n`pkg update && pkg upgrade`\n`pkg install python git termux-api`\n`termux-setup-storage` · `bash start.sh`"},
         {"linux bash shell grep find chmod df free uname",
-         "Linux: ls -la | df -h | free -h | uname -a | grep -rn word . | chmod 600 .env",
-         "Linux: ls -la | df -h | free -h | uname -a | grep -rn word . | chmod 600 .env"},
+         "Linux: `ls -la`, `df -h`, `free -h`, `uname -a`, `grep -rn word .`, `chmod 600 .env`.",
+         "Linux: `ls -la`, `df -h`, `free -h`, `uname -a`, `grep -rn word .`, `chmod 600 .env`."},
         {"cyber security defense owasp sql injection xss csrf password hash audit",
-         "Cyber defense: parameterized SQL (SQLi), HTML escape (XSS), CSRF token, salted PBKDF2 hash, HTTPS/TLS, zero hardcoded secrets.",
-         "OWASP defense: parameterized SQL, HTML escaping/CSP, CSRF tokens, salted PBKDF2 passwords, HTTPS, encrypted secrets."},
+         "OWASP Defense:\n- Parameterized SQL (stop SQLi)\n- HTML escape + CSP (stop XSS)\n- Salted PBKDF2 hash passwords\n- HTTPS/TLS + encrypted API keys",
+         "OWASP Defense:\n- Parameterized SQL (SQLi)\n- HTML escaping + CSP (XSS)\n- Salted PBKDF2 hashing\n- HTTPS/TLS + encrypted secrets"},
         {"encryption hashing aes sha256 pbkdf2 fernet hmac",
-         "Hashing (SHA-256, PBKDF2) one-way hai passwords ke liye. Encryption (AES/Fernet) key se wapas decrypt hota hai secrets ke liye.",
-         "Hashing (SHA-256/PBKDF2) is one-way. Encryption (AES/Fernet) is reversible with a secret key."},
+         "Hashing (`SHA-256`, `PBKDF2`) one-way hota hai passwords ke liye. Encryption (`AES/Fernet`) secret key se decrypt hota hai.",
+         "Hashing (`SHA-256`, `PBKDF2`) is one-way. Encryption (`AES/Fernet`) is reversible with a secret key."},
         {"network tcp ip http https dns port localhost vpn tls",
-         "127.0.0.1 sirf apne phone/device ke liye hai. HTTPS data encrypt karta hai. Remote access ke liye VPN ya TLS use karo.",
-         "127.0.0.1 is loopback only. HTTPS encrypts traffic with TLS. Use VPN/TLS for remote access."},
+         "`127.0.0.1` sirf apne device ke liye hai. HTTPS traffic encrypt karta hai. Remote access ke liye VPN/TLS use karo.",
+         "`127.0.0.1` is loopback only. HTTPS encrypts with TLS. Use VPN/TLS for private remote access."},
         {"git github clone pull push commit branch repo",
-         "Git: git status -> git add . -> git commit -m 'msg' -> git pull -> git push origin main. .env kabhi push mat karo!",
-         "Git: git status -> git add . -> git commit -m 'msg' -> git pull -> git push origin main."},
+         "Git flow: `git status` → `git add .` → `git commit -m 'msg'` → `git pull` → `git push origin main`.",
+         "Git flow: `git status` → `git add .` → `git commit -m 'msg'` → `git pull` → `git push origin main`."},
         {"html css javascript web frontend website app",
-         "HTML structure, CSS responsive design, aur JavaScript logic/API/canvas chalata hai.",
-         "HTML builds structure, CSS styles layout, JavaScript powers interactivity and APIs."},
+         "HTML structure banata hai, CSS design/mobile layout deta hai, aur JavaScript interaction/APIs chalata hai.",
+         "HTML creates structure, CSS styles responsive layout, JavaScript powers logic and APIs."},
         {"client reply polite whatsapp message draft business",
-         "Polite draft: \"Hello! Thank you for reaching out. Humne aapki request samajh li hai, jald update denge.\"",
-         "Polite draft: \"Hello! Thank you for reaching out. We understood your request and will update you shortly.\""},
+         "Polite draft:\n\"Hello! Thank you for reaching out. Humne aapki request samajh li hai aur jald complete update denge.\"",
+         "Polite draft:\n\"Hello! Thank you for reaching out. We understood your request and will share a complete update shortly.\""},
         {"sqlite sql database table backup wal",
-         "SQLite ek single file me pura database save karta hai — Android/Termux ke liye fast aur safe.",
-         "SQLite stores a full relational DB in one local file with WAL concurrency support."},
+         "SQLite ek single local file me pura database save karta hai — fast, safe, aur WAL mode supported.",
+         "SQLite stores a full relational DB in a single local file with safe WAL concurrency."},
         {"jarvis ultron iron man ai strong",
-         "JARVIS ki asli power intelligence, speed, loyalty aur owner control hai — rogue ya destructive hona nahi. SHADOW bilkul wahi mission follow karta hai!",
-         "JARVIS means precision, loyalty, defensive strength, and owner control — never rogue or destructive."},
+         "JARVIS ka real power intelligence, speed, loyalty, aur owner control hai — rogue ya destructive hona nahi. SHADOW bilkul wahi mission follow karta hai!",
+         "JARVIS means intelligence, precision, loyalty, and owner control — never rogue or destructive."},
         {"plan schedule study focus pomodoro goal productivity",
-         "Top 3 rule: din ke 3 main kaam chuno, 25 min focus + 5 min break, aur track karo: task add <kaam>",
-         "Top 3 rule: pick 3 priorities daily, 25/5 Pomodoro sprints, track with `task add <title>`."}
+         "Top 3 rule: din ke 3 main kaam chuno, 25 min focus + 5 min break, aur track karo **Tasks** tab me!",
+         "Top 3 rule: pick 3 priorities daily, 25/5 Pomodoro sprints, track in the **Tasks** tab!"}
     };
 
     private final Context ctx;
@@ -82,10 +88,7 @@ public class ShadowOwnBrain {
         JSONObject out = new JSONObject();
         try {
             String text = raw == null ? "" : raw.trim();
-            if (text.isEmpty()) {
-                out.put("ok", true).put("output", "");
-                return out;
-            }
+            if (text.isEmpty()) return out.put("ok", true).put("output", "");
             String low = text.toLowerCase(Locale.ROOT);
             boolean isHi = looksHinglishOrHindi(low);
 
@@ -94,74 +97,70 @@ public class ShadowOwnBrain {
             }
             if (low.equals("help")) {
                 return out.put("ok", true).put("output",
-                    "SHADOW-CORE-AI v3.5.0 (JARVIS-Grade Standalone)\n" +
-                    "  briefing              Executive report (device, battery, tasks, memory)\n" +
-                    "  task add <title>      Add persistent task/reminder\n" +
-                    "  tasks / done <#>      List or complete tasks\n" +
-                    "  plan <goal>           Step-by-step execution plan\n" +
-                    "  passgen [len]         Generate strong random password\n" +
-                    "  sha256: <text>        Compute SHA-256 hash\n" +
-                    "  b64enc/b64dec: <text> Base64 encode or decode\n" +
-                    "  uuid / words: <text>  UUID v4 or word counter\n" +
-                    "  code python|html|sql  Offline code templates\n" +
-                    "  125*48 | sqrt(144) | 500 ka 18% | 10 km to miles | 10 gb to mb\n" +
-                    "  yaad rakh <fact> / memory / forget <#>\n" +
-                    "  status / battery / date / clear");
+                    "**SHADOW-CORE-AI v3.6.0 Commands**\n" +
+                    "• `briefing` — Live system, battery, RAM & task report\n" +
+                    "• `status` — Full Android hardware & network stats\n" +
+                    "• `task add <title>` / `tasks` / `done <#>`\n" +
+                    "• `yaad rakh <fact>` / `memory` / `forget <#>`\n" +
+                    "• `plan <goal>` — Step-by-step execution roadmap\n" +
+                    "• `passgen [len]` · `uuid` · `sha256: <text>` · `b64enc/b64dec: <text>`\n" +
+                    "• Math: `125*48` · `sqrt(144)` · `500 ka 18%` · `10 km to miles` · `10 gb to mb`\n" +
+                    "• `code python` / `code html` / `code sql` · `clear`");
             }
 
             // Cyber-defense safety guard
             if (low.matches(".*\\b(hack|hacking|exploit|crack\\s+password|ddos|phishing|malware|ransomware|bypass\\s+security|steal\\s+password|hack\\s+device|hack\\s+whatsapp|hack\\s+instagram)\\b.*")) {
-                return out.put("ok", true).put("output", isHi
-                    ? "SHADOW > Unauthorized hacking ya security bypass main nahi karunga.\nApne device check karne ke liye `briefing`, `status`, ya `passgen` chalao."
-                    : "SHADOW > I can't help hack, exploit, or bypass security.\nFor safe defensive utilities on your own device, use `briefing`, `status`, or `passgen`.");
+                return out.put("ok", true).put("source", "cyber_defense").put("output", isHi
+                    ? "Unauthorized hacking ya security bypass main nahi karunga.\nApne device ki security check karne ke liye `briefing`, `status`, ya `passgen` chalao."
+                    : "I can't help hack, exploit, or bypass security.\nFor safe defensive checks on your own device, try `briefing`, `status`, or `passgen`.");
             }
 
             if (low.equals("briefing") || low.equals("daily briefing") || low.equals("report")) {
-                return out.put("ok", true).put("output", buildBriefing());
+                return out.put("ok", true).put("source", "briefing").put("output", buildBriefing());
             }
             if (low.equals("date") || low.equals("time") || low.contains("samay") || low.contains("waqt")) {
-                String now = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss z", Locale.getDefault()).format(new Date());
-                return out.put("ok", true).put("output", "Current device time: " + now);
+                String now = new SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss z", Locale.getDefault()).format(new Date());
+                return out.put("ok", true).put("source", "clock").put("output", "Device time: **" + now + "**");
             }
             if (low.equals("battery") || low.contains("charge kitna")) {
-                return out.put("ok", true).put("output", getBatterySummary());
+                return out.put("ok", true).put("source", "battery").put("output", getBatterySummary());
             }
             if (low.equals("status") || low.equals("devices") || low.equals("diagnostics")) {
-                return out.put("ok", true).put("output",
-                    "SHADOW-CORE-AI v3.5.0 (Standalone APK)\n" +
-                    "Engine: SHADOW Own Brain v3.5 (Zero external dependency)\n" +
-                    "Device: " + Build.MANUFACTURER + " " + Build.MODEL + "\n" +
-                    "Android: " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")\n" +
-                    getBatterySummary() + "\n" +
-                    "Saved memories: " + getArray(KEY_ITEMS).length() + " | Open tasks: " + countOpenTasks());
+                JSONObject st = getDeviceStats();
+                return out.put("ok", true).put("source", "telemetry").put("output",
+                    "**SHADOW-CORE-AI v3.6.0 — System Status**\n" +
+                    "• Device: " + st.optString("model") + " (Android " + st.optString("android_ver") + ")\n" +
+                    "• Battery: " + st.optInt("battery_pct") + "% (" + (st.optBoolean("charging") ? "charging" : "discharging") + ")\n" +
+                    "• RAM used: " + st.optInt("ram_used_pct") + "% (" + st.optString("ram_free_gb") + " GB free)\n" +
+                    "• Storage free: " + st.optString("storage_free_gb") + " GB\n" +
+                    "• Network: " + st.optString("network") + "\n" +
+                    "• Memories: " + st.optInt("memories_count") + " · Open Tasks: " + st.optInt("open_tasks_count"));
             }
 
             // Tasks
             if (low.equals("tasks") || low.equals("todo") || low.equals("reminders")) {
-                return out.put("ok", true).put("output", formatTasks());
+                return out.put("ok", true).put("source", "tasks").put("output", formatTasks());
             }
             Matcher tm = Pattern.compile("^(?:task\\s+add|add\\s+task|todo|remind\\s+me(?:\\s+to)?)\\s*[:\\-]?\\s*(.+)$", Pattern.CASE_INSENSITIVE).matcher(text);
             if (tm.matches()) {
                 String title = tm.group(1).trim();
-                addTask(title);
-                return out.put("ok", true).put("output", "SHADOW > Task saved: " + title);
+                addTaskApi(title, title.toLowerCase(Locale.ROOT).contains("urgent") ? "urgent" : "normal");
+                return out.put("ok", true).put("source", "tasks").put("output", "Task saved: **" + title + "** (check Tasks tab!)");
             }
             Matcher dm = Pattern.compile("^(?:done|task\\s+done|complete)\\s+#?(\\d+)$", Pattern.CASE_INSENSITIVE).matcher(low);
             if (dm.matches()) {
                 int idx = Integer.parseInt(dm.group(1)) - 1;
-                boolean ok = markTaskDone(idx);
-                return out.put("ok", ok).put("output", ok ? "Task #" + (idx + 1) + " marked DONE." : "Task not found.");
+                boolean ok = toggleTaskByIndex(idx, true);
+                return out.put("ok", ok).put("source", "tasks").put("output", ok ? "Task #" + (idx + 1) + " marked DONE." : "Task not found.");
             }
 
             // Memory
             if (low.equals("memory") || low.equals("memories")) {
                 JSONArray arr = getArray(KEY_ITEMS);
-                if (arr.length() == 0) {
-                    return out.put("ok", true).put("output", "Koi saved memory nahi hai. Likho: yaad rakh <baat>");
-                }
-                StringBuilder sb = new StringBuilder("Saved memories (" + arr.length() + "):\n");
-                for (int i = 0; i < arr.length(); i++) sb.append("  #").append(i + 1).append(" ").append(arr.optString(i)).append("\n");
-                return out.put("ok", true).put("output", sb.toString().trim());
+                if (arr.length() == 0) return out.put("ok", true).put("output", "No saved memories yet. Try: `yaad rakh <baat>`");
+                StringBuilder sb = new StringBuilder("**Saved Memories (" + arr.length() + ")**\n");
+                for (int i = 0; i < arr.length(); i++) sb.append("• #").append(i + 1).append(" ").append(arr.optString(i)).append("\n");
+                return out.put("ok", true).put("source", "memory").put("output", sb.toString().trim());
             }
             if (low.startsWith("forget ")) {
                 int idx = Integer.parseInt(text.substring(7).trim()) - 1;
@@ -174,96 +173,228 @@ public class ShadowOwnBrain {
                 String fact = lm.group(1).trim();
                 if (fact.length() >= 3) {
                     appendItem(KEY_ITEMS, fact);
-                    return out.put("ok", true).put("output", "SHADOW > Saved: \"" + fact + "\"");
+                    return out.put("ok", true).put("source", "learned").put("output", "Saved to memory: \"" + fact + "\"");
                 }
             }
 
-            // Utilities
+            // Utilities & Math Pro
             String util = tryUtilities(text, low);
-            if (util != null) return out.put("ok", true).put("output", "SHADOW > " + util);
+            if (util != null) return out.put("ok", true).put("source", "utility").put("output", util);
 
             // Planner & codegen
             Matcher pm = Pattern.compile("^(?:plan|roadmap|checklist)\\s*[:\\-]?\\s*(.+)$", Pattern.CASE_INSENSITIVE).matcher(text);
             if (pm.matches()) {
                 String g = pm.group(1).trim();
-                return out.put("ok", true).put("output",
-                    "EXECUTION PLAN: " + g + "\n" +
+                return out.put("ok", true).put("source", "planner").put("output",
+                    "**Execution Plan: " + g + "**\n" +
                     "1. Exact scope aur goal define karo\n" +
-                    "2. Required files/tools list karo\n" +
-                    "3. Smallest working version pehle banao\n" +
-                    "4. Test aur security check karo\n" +
-                    "5. Backup lo & share karo (track: task add " + g + ")");
+                    "2. Required tools/files list karo\n" +
+                    "3. Smallest working version pehle build karo\n" +
+                    "4. Test & security verify karo\n" +
+                    "5. Backup lo aur deploy/share karo");
             }
             if (low.startsWith("code ")) {
                 String topic = low.substring(5).trim();
-                if (topic.contains("html")) {
-                    return out.put("ok", true).put("output", "<button style=\"background:#063;color:#0f8;padding:10px 18px;border:1px solid #0f8;border-radius:8px\">RUN</button>");
-                }
-                if (topic.contains("sql")) {
-                    return out.put("ok", true).put("output", "CREATE TABLE notes (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, body TEXT);");
-                }
-                if (topic.contains("python") || topic.contains("api")) {
-                    return out.put("ok", true).put("output", "from http.server import HTTPServer, BaseHTTPRequestHandler\nclass H(BaseHTTPRequestHandler):\n  def do_GET(s): s.send_response(200); s.end_headers(); s.wfile.write(b'SHADOW OK')\nHTTPServer(('127.0.0.1',8080),H).serve_forever()");
-                }
-                return out.put("ok", true).put("output", "Templates: code python | code html | code sql");
+                if (topic.contains("html")) return out.put("ok", true).put("output", "`<button style=\"background:#063;color:#0f8;padding:10px 18px;border:1px solid #0f8;border-radius:8px\">RUN</button>`");
+                if (topic.contains("sql")) return out.put("ok", true).put("output", "`CREATE TABLE notes (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, body TEXT);`");
+                if (topic.contains("python") || topic.contains("api")) return out.put("ok", true).put("output", "`from http.server import HTTPServer, BaseHTTPRequestHandler\nclass H(BaseHTTPRequestHandler):\n  def do_GET(s): s.send_response(200); s.end_headers(); s.wfile.write(b'OK')\nHTTPServer(('127.0.0.1',8080),H).serve_forever()`");
+                return out.put("ok", true).put("output", "Templates: `code python` | `code html` | `code sql`");
             }
 
             // Dialogue
-            if (low.matches("^(hi|hello|hey|yo|hii+|salam|namaste|namaskar)(\\s+(shadow|jarvis|ai|bhai|boss|sir))?[!.?]*$")) {
-                return out.put("ok", true).put("output", isHi
-                    ? "SHADOW > At your service! SHADOW v3.5.0 online hai. Try: briefing, tasks, plan <goal>, passgen, ya seedha baat karo."
-                    : "SHADOW > At your service. SHADOW v3.5.0 is online — try briefing, tasks, plan <goal>, passgen, or ask anything.");
+            if (low.matches("^(hi|hello|hey|yo|hii+|salam|namaste|namaskar|assalam\\s*alaikum)(\\s+(shadow|jarvis|ai|bhai|boss|sir))?[!.?]*$")) {
+                return out.put("ok", true).put("source", "own_ai").put("output", isHi
+                    ? "At your service, Boss! SHADOW v3.6.0 online hai. Batao kya baat karni hai ya `briefing` / `tasks` dekho."
+                    : "At your service. SHADOW v3.6.0 is online — try `briefing`, `tasks`, `plan <goal>`, or ask anything.");
             }
             if (low.contains("kaise ho") || low.contains("how are you") || low.contains("kya haal")) {
-                return out.put("ok", true).put("output", isHi ? "SHADOW > All systems green, Boss! Batao aaj kya mission hai?" : "SHADOW > All systems green and standing by. What's the mission?");
+                return out.put("ok", true).put("source", "own_ai").put("output", isHi ? "All systems green, Boss! Batao aaj kya mission hai?" : "All systems green and standing by. What's the mission?");
             }
             if (low.contains("who are you") || low.contains("tum kaun") || low.contains("tera naam") || low.contains("jarvis") || low.contains("ultron")) {
-                return out.put("ok", true).put("output", isHi
-                    ? "SHADOW > Main SHADOW-CORE-AI v3.5.0 hoon — Jarvis-style personal command center with built-in brain, tasks, memory, crypto tools, voice & defensive security."
-                    : "SHADOW > I'm SHADOW-CORE-AI v3.5.0 — a Jarvis-style personal AI command center with built-in brain, tasks, memory, utility tools, voice & defensive security.");
+                return out.put("ok", true).put("source", "own_ai").put("output", isHi
+                    ? "Main **SHADOW-CORE-AI v3.6.0** hoon — tumhara Jarvis-style Android AI command center: built-in brain, tasks, memory, utilities, voice, TTS & optional Gemini/ChatGPT cloud mode."
+                    : "I'm **SHADOW-CORE-AI v3.6.0** — your Jarvis-style Android AI command center with built-in brain, tasks, memory, tools, voice & optional Gemini/ChatGPT cloud AI.");
             }
-            if (low.contains("shukriya") || low.contains("thank")) {
-                return out.put("ok", true).put("output", isHi ? "SHADOW > Always here, Boss!" : "SHADOW > Always at your service.");
-            }
-            if (low.contains("good morning")) {
-                return out.put("ok", true).put("output", buildBriefing());
-            }
+            if (low.contains("shukriya") || low.contains("thank")) return out.put("ok", true).put("output", isHi ? "Always here, Boss!" : "Always at your service.");
+            if (low.contains("good morning")) return out.put("ok", true).put("output", buildBriefing());
+            if (low.contains("good night")) return out.put("ok", true).put("output", "Good night! Systems standing by.");
             if (low.contains("joke") || low.contains("hasao")) {
                 return out.put("ok", true).put("output", isHi
-                    ? "SHADOW > Coder dukaan par gaya: '1 litre doodh dena, agar ande mile to 10 le aana.' Woh 10 litre doodh le aaya!"
-                    : "SHADOW > Programmer at store: 'Get milk, and if they have eggs, get a dozen.' Came back with 12 cartons of milk.");
+                    ? "Coder dukaan par gaya: '1 litre doodh dena, agar ande mile to 10 le aana.' Woh 10 litre doodh le aaya!"
+                    : "Programmer at store: 'Get milk, and if they have eggs, get a dozen.' Came back with 12 cartons of milk.");
             }
             if (low.contains("motivat") || low.contains("himmat") || low.contains("inspire")) {
-                return out.put("ok", true).put("output", isHi ? "SHADOW > Discipline hi real superpower hai. Aaj ek solid kaam poora karo!" : "SHADOW > Discipline beats intensity. Finish one high-impact task today.");
+                return out.put("ok", true).put("output", isHi ? "Discipline hi real superpower hai. Aaj ek solid kaam poora karo!" : "Discipline beats intensity. Finish one high-impact task today.");
             }
             if (low.contains("whatsapp") || low.contains("instagram") || low.contains("sms")) {
                 return out.put("ok", true).put("output", isHi
-                    ? "SHADOW > Honest status: Bina official API ke message send nahi hoga. Polite template ke liye likho: client reply draft."
-                    : "SHADOW > Honest status: No message sent without official API. Type 'client reply draft' for a polite template.");
+                    ? "Honest status: Bina official API permission ke message send nahi hoga. Ready template ke liye likho: `client reply draft`."
+                    : "Honest status: No message sent without official API. Type `client reply draft` for a polite template.");
             }
-
-            // Live internet guard
             if (low.contains("weather") || low.contains("mausam") || low.contains("stock price") || low.contains("bitcoin") || low.contains("news today") || low.contains("score")) {
                 return out.put("ok", true).put("output", isHi
-                    ? "SHADOW > Ye live internet data hai — offline mode me guess nahi karunga."
-                    : "SHADOW > That requires live internet data. I won't guess live values offline.");
+                    ? "Ye live internet data hai — offline mode me guess nahi karunga."
+                    : "That needs live internet data. I won't guess live values offline.");
             }
 
-            // Memory + KB search
+            // Memory + KB retrieval
             String memHit = searchMemories(low);
-            if (memHit != null) return out.put("ok", true).put("output", "SHADOW > Saved memory: " + memHit);
-
+            if (memHit != null) return out.put("ok", true).put("source", "memory").put("output", "Saved memory: **" + memHit + "**");
             String kbHit = searchKb(low, isHi);
-            if (kbHit != null) return out.put("ok", true).put("output", "SHADOW > " + kbHit);
+            if (kbHit != null) return out.put("ok", true).put("source", "kb").put("output", kbHit);
 
-            return out.put("ok", true).put("output", isHi
-                ? "SHADOW > Offline memory me exact answer nahi hai.\n• Sikhao: seekh lo <jawab> · Task: task add <kaam> · Report: briefing\n• Full open-ended AI chat ke liye SRV se backend connect karke Gemini/OpenAI key add karo."
-                : "SHADOW > No verified offline answer yet.\n• Teach: learn: <answer> · Plan: plan <goal> · Report: briefing\n• Connect via SRV with a Gemini/OpenAI key for open-ended LLM chat.");
+            return out.put("ok", true).put("needs_cloud", true).put("source", "own_ai").put("output", isHi
+                ? "Offline knowledge me iska exact jawab nahi hai.\n• Sikhao: `seekh lo <jawab>`\n• Full AI chat ke liye **Settings → Cloud AI** me apni free **Gemini** ya **OpenAI** API key lagao!"
+                : "No verified offline answer saved yet.\n• Teach me: `learn: <answer>`\n• For full open-ended AI chat, add a free **Gemini** or **OpenAI** key in **Settings → Cloud AI**.");
         } catch (Exception e) {
             try { return out.put("ok", false).put("error", e.getMessage()); } catch (Exception ignored) { return out; }
         }
     }
 
+    // ---- Real Device Telemetry ----
+    public JSONObject getDeviceStats() {
+        JSONObject j = new JSONObject();
+        try {
+            IntentFilter f = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
+            Intent i = ctx.registerReceiver(null, f);
+            int pct = -1;
+            boolean charging = false;
+            if (i != null) {
+                int lv = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
+                int sc = i.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
+                int st = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
+                pct = (lv >= 0 && sc > 0) ? (int) ((lv * 100f) / sc) : -1;
+                charging = st == BatteryManager.BATTERY_STATUS_CHARGING || st == BatteryManager.BATTERY_STATUS_FULL;
+            }
+            ActivityManager am = (ActivityManager) ctx.getSystemService(Context.ACTIVITY_SERVICE);
+            ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+            int ramUsedPct = -1;
+            String ramFreeGb = "N/A";
+            if (am != null) {
+                am.getMemoryInfo(mi);
+                if (mi.totalMem > 0) {
+                    ramUsedPct = (int) (((mi.totalMem - mi.availMem) * 100L) / mi.totalMem);
+                    ramFreeGb = String.format(Locale.US, "%.1f", mi.availMem / (1024.0 * 1024.0 * 1024.0));
+                }
+            }
+            StatFs sf = new StatFs(Environment.getDataDirectory().getPath());
+            double freeGb = (sf.getAvailableBlocksLong() * sf.getBlockSizeLong()) / (1024.0 * 1024.0 * 1024.0);
+
+            String net = "Offline";
+            ConnectivityManager cm = (ConnectivityManager) ctx.getSystemService(Context.CONNECTIVITY_SERVICE);
+            if (cm != null && cm.getActiveNetwork() != null) {
+                NetworkCapabilities nc = cm.getNetworkCapabilities(cm.getActiveNetwork());
+                if (nc != null) {
+                    if (nc.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) net = "Wi-Fi";
+                    else if (nc.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) net = "Mobile Data";
+                    else net = "Online";
+                }
+            }
+
+            j.put("model", Build.MANUFACTURER + " " + Build.MODEL)
+             .put("android_ver", Build.VERSION.RELEASE)
+             .put("sdk", Build.VERSION.SDK_INT)
+             .put("cores", Runtime.getRuntime().availableProcessors())
+             .put("battery_pct", pct)
+             .put("charging", charging)
+             .put("ram_used_pct", ramUsedPct)
+             .put("ram_free_gb", ramFreeGb)
+             .put("storage_free_gb", String.format(Locale.US, "%.1f", freeGb))
+             .put("network", net)
+             .put("memories_count", getArray(KEY_ITEMS).length())
+             .put("open_tasks_count", countOpenTasks());
+        } catch (Exception ignored) {}
+        return j;
+    }
+
+    public String getBatterySummary() {
+        JSONObject s = getDeviceStats();
+        return "Battery: **" + s.optInt("battery_pct", -1) + "%** (" + (s.optBoolean("charging") ? "charging" : "discharging") + ")";
+    }
+
+    public String buildBriefing() {
+        JSONObject s = getDeviceStats();
+        String now = new SimpleDateFormat("EEE, dd MMM · HH:mm", Locale.getDefault()).format(new Date());
+        return "**SHADOW EXECUTIVE BRIEFING** (" + now + ")\n" +
+            "• Device: " + s.optString("model") + " (Android " + s.optString("android_ver") + ")\n" +
+            "• Battery: " + s.optInt("battery_pct") + "% · RAM: " + s.optInt("ram_used_pct") + "% · Free: " + s.optString("storage_free_gb") + " GB\n" +
+            "• Network: " + s.optString("network") + "\n" +
+            "• Memories: " + s.optInt("memories_count") + " · Open Tasks: " + s.optInt("open_tasks_count") + "\n" +
+            "• Tip: Enable local PIN Lock in **Settings** to keep your app protected.";
+    }
+
+    // ---- JSON APIs for Multi-Tab App UI ----
+    public String getTasksJson() { return getArray(KEY_TASKS).toString(); }
+    public String addTaskApi(String title, String priority) {
+        if (title == null || title.trim().isEmpty()) return "[]";
+        JSONArray arr = getArray(KEY_TASKS);
+        try {
+            JSONObject obj = new JSONObject()
+                .put("id", System.currentTimeMillis())
+                .put("title", title.trim())
+                .put("priority", (priority == null || priority.isEmpty()) ? "normal" : priority)
+                .put("done", false);
+            JSONArray next = new JSONArray();
+            next.put(obj);
+            for (int i = 0; i < arr.length(); i++) next.put(arr.optJSONObject(i));
+            prefs.edit().putString(KEY_TASKS, next.toString()).apply();
+            return next.toString();
+        } catch (Exception e) { return arr.toString(); }
+    }
+    public String toggleTaskApi(long id) {
+        JSONArray arr = getArray(KEY_TASKS);
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject o = arr.optJSONObject(i);
+            if (o != null && o.optLong("id") == id) {
+                try { o.put("done", !o.optBoolean("done", false)); } catch (Exception ignored) {}
+            }
+        }
+        prefs.edit().putString(KEY_TASKS, arr.toString()).apply();
+        return arr.toString();
+    }
+    public String deleteTaskApi(long id) {
+        JSONArray arr = getArray(KEY_TASKS);
+        JSONArray next = new JSONArray();
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject o = arr.optJSONObject(i);
+            if (o != null && o.optLong("id") != id) next.put(o);
+        }
+        prefs.edit().putString(KEY_TASKS, next.toString()).apply();
+        return next.toString();
+    }
+
+    public String getMemoriesJson() { return getArray(KEY_ITEMS).toString(); }
+    public String addMemoryApi(String fact) {
+        if (fact != null && fact.trim().length() >= 2) appendItem(KEY_ITEMS, fact.trim());
+        return getArray(KEY_ITEMS).toString();
+    }
+    public String deleteMemoryApi(int index) {
+        deleteItem(KEY_ITEMS, index);
+        return getArray(KEY_ITEMS).toString();
+    }
+
+    public JSONArray getChatHistory() { return getArray(KEY_CHAT); }
+    public void appendChat(String role, String text, String source) {
+        JSONArray arr = getArray(KEY_CHAT);
+        try {
+            String ts = new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date());
+            arr.put(new JSONObject().put("role", role).put("text", text).put("source", source).put("time", ts));
+            if (arr.length() > 80) {
+                JSONArray trimmed = new JSONArray();
+                for (int i = arr.length() - 80; i < arr.length(); i++) trimmed.put(arr.optJSONObject(i));
+                arr = trimmed;
+            }
+            prefs.edit().putString(KEY_CHAT, arr.toString()).apply();
+        } catch (Exception ignored) {}
+    }
+    public void clearChat() { prefs.edit().putString(KEY_CHAT, "[]").apply(); }
+
+    public String runUtility(String cmd) {
+        String u = tryUtilities(cmd, cmd.toLowerCase(Locale.ROOT));
+        return u != null ? u : "Invalid utility input.";
+    }
+
+    // ---- Utilities ----
     private String tryUtilities(String raw, String low) {
         if (low.matches("^(passgen|gen\\s*password|generate\\s*password|random\\s*password|strong\\s*password)(\\s+\\d+)?$")) {
             Matcher m = Pattern.compile("(\\d+)").matcher(low);
@@ -271,11 +402,9 @@ public class ShadowOwnBrain {
             String chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%^&*-_";
             StringBuilder sb = new StringBuilder();
             for (int i = 0; i < len; i++) sb.append(chars.charAt(rng.nextInt(chars.length())));
-            return "Strong password (" + len + " chars):\n" + sb + "\n(Never share or commit passwords to GitHub!)";
+            return sb.toString();
         }
-        if (low.equals("uuid") || low.equals("gen uuid")) {
-            return "UUID v4: " + UUID.randomUUID();
-        }
+        if (low.equals("uuid") || low.equals("gen uuid")) return UUID.randomUUID().toString();
         Matcher sha = Pattern.compile("^sha256\\s*[: ]+\\s*(.+)$", Pattern.CASE_INSENSITIVE).matcher(raw);
         if (sha.matches()) {
             try {
@@ -283,91 +412,72 @@ public class ShadowOwnBrain {
                 byte[] d = md.digest(sha.group(1).getBytes(StandardCharsets.UTF_8));
                 StringBuilder hex = new StringBuilder();
                 for (byte b : d) hex.append(String.format("%02x", b));
-                return "SHA-256: " + hex;
-            } catch (Exception e) {
-                return "Hash error: " + e.getMessage();
-            }
+                return hex.toString();
+            } catch (Exception e) { return "Hash error: " + e.getMessage(); }
         }
         Matcher be = Pattern.compile("^(?:b64enc|base64\\s+encode)\\s*[: ]+\\s*(.+)$", Pattern.CASE_INSENSITIVE).matcher(raw);
-        if (be.matches()) {
-            return "Base64: " + Base64.encodeToString(be.group(1).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
-        }
+        if (be.matches()) return Base64.encodeToString(be.group(1).getBytes(StandardCharsets.UTF_8), Base64.NO_WRAP);
         Matcher bd = Pattern.compile("^(?:b64dec|base64\\s+decode)\\s*[: ]+\\s*(.+)$", Pattern.CASE_INSENSITIVE).matcher(raw);
         if (bd.matches()) {
-            try {
-                return "Decoded: " + new String(Base64.decode(bd.group(1), Base64.DEFAULT), StandardCharsets.UTF_8);
-            } catch (Exception e) {
-                return "Invalid Base64 input.";
-            }
+            try { return new String(Base64.decode(bd.group(1), Base64.DEFAULT), StandardCharsets.UTF_8); }
+            catch (Exception e) { return "Invalid Base64 input."; }
         }
         Matcher wc = Pattern.compile("^(?:words|wordcount)\\s*[: ]+\\s*(.+)$", Pattern.CASE_INSENSITIVE).matcher(raw);
         if (wc.matches()) {
             String body = wc.group(1).trim();
-            return "Words: " + body.split("\\s+").length + " | Characters: " + body.length();
+            return "Words: " + body.split("\\s+").length + " · Chars: " + body.length();
         }
         Matcher p1 = Pattern.compile("^(\\d+(?:\\.\\d+)?)\\s*(?:ka|of)\\s*(\\d+(?:\\.\\d+)?)\\s*%$").matcher(low);
         if (p1.matches()) {
             double b = Double.parseDouble(p1.group(1)), p = Double.parseDouble(p1.group(2));
-            return p + "% of " + b + " = " + fmtNum(b * p / 100.0);
+            return fmtNum(p) + "% of " + fmtNum(b) + " = **" + fmtNum(b * p / 100.0) + "**";
         }
         Matcher p2 = Pattern.compile("^(\\d+(?:\\.\\d+)?)\\s*%\\s*(?:of|ka)\\s*(\\d+(?:\\.\\d+)?)$").matcher(low);
         if (p2.matches()) {
             double p = Double.parseDouble(p2.group(1)), b = Double.parseDouble(p2.group(2));
-            return p + "% of " + b + " = " + fmtNum(b * p / 100.0);
+            return fmtNum(p) + "% of " + fmtNum(b) + " = **" + fmtNum(b * p / 100.0) + "**";
         }
         Matcher um = Pattern.compile("^(-?\\d+(?:\\.\\d+)?)\\s*(km|mi|miles|kg|lb|c|f|gb|mb|kb)\\s*(?:to|in|me)\\s*(km|mi|miles|kg|lb|c|f|gb|mb|kb)$").matcher(low);
         if (um.matches()) {
             double v = Double.parseDouble(um.group(1));
             String u1 = um.group(2).equals("miles") ? "mi" : um.group(2);
             String u2 = um.group(3).equals("miles") ? "mi" : um.group(3);
-            String k = u1 + "->" + u2;
-            switch (k) {
-                case "km->mi": return fmtNum(v) + " km = " + fmtNum(v * 0.621371) + " mi";
-                case "mi->km": return fmtNum(v) + " mi = " + fmtNum(v / 0.621371) + " km";
-                case "kg->lb": return fmtNum(v) + " kg = " + fmtNum(v * 2.20462) + " lb";
-                case "lb->kg": return fmtNum(v) + " lb = " + fmtNum(v / 2.20462) + " kg";
-                case "c->f": return fmtNum(v) + " C = " + fmtNum(v * 9.0 / 5.0 + 32.0) + " F";
-                case "f->c": return fmtNum(v) + " F = " + fmtNum((v - 32.0) * 5.0 / 9.0) + " C";
-                case "gb->mb": return fmtNum(v) + " GB = " + fmtNum(v * 1024.0) + " MB";
-                case "mb->gb": return fmtNum(v) + " MB = " + fmtNum(v / 1024.0) + " GB";
-                case "mb->kb": return fmtNum(v) + " MB = " + fmtNum(v * 1024.0) + " KB";
-                case "kb->mb": return fmtNum(v) + " KB = " + fmtNum(v / 1024.0) + " MB";
+            switch (u1 + "->" + u2) {
+                case "km->mi": return fmtNum(v) + " km = **" + fmtNum(v * 0.621371) + " mi**";
+                case "mi->km": return fmtNum(v) + " mi = **" + fmtNum(v / 0.621371) + " km**";
+                case "kg->lb": return fmtNum(v) + " kg = **" + fmtNum(v * 2.20462) + " lb**";
+                case "lb->kg": return fmtNum(v) + " lb = **" + fmtNum(v / 2.20462) + " kg**";
+                case "c->f": return fmtNum(v) + "°C = **" + fmtNum(v * 9.0 / 5.0 + 32.0) + "°F**";
+                case "f->c": return fmtNum(v) + "°F = **" + fmtNum((v - 32.0) * 5.0 / 9.0) + "°C**";
+                case "gb->mb": return fmtNum(v) + " GB = **" + fmtNum(v * 1024.0) + " MB**";
+                case "mb->gb": return fmtNum(v) + " MB = **" + fmtNum(v / 1024.0) + " GB**";
+                case "mb->kb": return fmtNum(v) + " MB = **" + fmtNum(v * 1024.0) + " KB**";
+                case "kb->mb": return fmtNum(v) + " KB = **" + fmtNum(v / 1024.0) + " MB**";
             }
         }
         Matcher mf = Pattern.compile("^(sqrt|sin|cos|log)\\s*\\(?\\s*(-?\\d+(?:\\.\\d+)?)\\s*\\)?$").matcher(low);
         if (mf.matches()) {
             String fn = mf.group(1); double n = Double.parseDouble(mf.group(2));
-            if (fn.equals("sqrt") && n >= 0) return "sqrt(" + fmtNum(n) + ") = " + fmtNum(Math.sqrt(n));
-            if (fn.equals("log") && n > 0) return "log10(" + fmtNum(n) + ") = " + fmtNum(Math.log10(n));
-            if (fn.equals("sin")) return "sin(" + fmtNum(n) + " rad) = " + fmtNum(Math.sin(n));
-            if (fn.equals("cos")) return "cos(" + fmtNum(n) + " rad) = " + fmtNum(Math.cos(n));
+            if (fn.equals("sqrt") && n >= 0) return "sqrt(" + fmtNum(n) + ") = **" + fmtNum(Math.sqrt(n)) + "**";
+            if (fn.equals("log") && n > 0) return "log10(" + fmtNum(n) + ") = **" + fmtNum(Math.log10(n)) + "**";
+            if (fn.equals("sin")) return "sin(" + fmtNum(n) + ") = **" + fmtNum(Math.sin(n)) + "**";
+            if (fn.equals("cos")) return "cos(" + fmtNum(n) + ") = **" + fmtNum(Math.cos(n)) + "**";
         }
         String mathCand = low.replaceFirst("^(calculate|calc|what is|kitna hai|hisaab)\\s+", "").replaceAll("[?=]+$", "").trim();
         Double mathVal = evalSimpleMath(mathCand);
-        if (mathVal != null) return mathCand + " = " + fmtNum(mathVal);
+        if (mathVal != null) return "`" + mathCand + "` = **" + fmtNum(mathVal) + "**";
         return null;
     }
 
-    private String fmtNum(double v) {
-        if (v == Math.rint(v) && Math.abs(v) < 1e15) return String.valueOf((long) v);
-        return String.valueOf(Math.round(v * 10000.0) / 10000.0);
-    }
-
-    private String buildBriefing() {
-        String now = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(new Date());
-        return "SHADOW EXECUTIVE BRIEFING (" + now + ")\n" +
-            "- Device: " + Build.MANUFACTURER + " " + Build.MODEL + " (Android " + Build.VERSION.RELEASE + ")\n" +
-            "- " + getBatterySummary() + "\n" +
-            "- Memories: " + getArray(KEY_ITEMS).length() + " | Open tasks: " + countOpenTasks() + "\n" +
-            "- Tip: Never share/commit passwords. Use `passgen` or `LOCK` button for local PIN lock.";
-    }
-
-    private void addTask(String title) {
+    private boolean toggleTaskByIndex(int idx, boolean done) {
         JSONArray arr = getArray(KEY_TASKS);
+        if (idx < 0 || idx >= arr.length()) return false;
         try {
-            arr.put(new JSONObject().put("title", title).put("done", false));
+            JSONObject o = arr.optJSONObject(idx);
+            if (o != null) o.put("done", done);
             prefs.edit().putString(KEY_TASKS, arr.toString()).apply();
-        } catch (Exception ignored) {}
+            return true;
+        } catch (Exception e) { return false; }
     }
 
     private int countOpenTasks() {
@@ -382,29 +492,19 @@ public class ShadowOwnBrain {
 
     private String formatTasks() {
         JSONArray arr = getArray(KEY_TASKS);
-        if (arr.length() == 0) return "No tasks saved. Use: task add <title>";
-        StringBuilder sb = new StringBuilder("Tasks:\n");
+        if (arr.length() == 0) return "No tasks yet. Use **Tasks** tab or `task add <title>`.";
+        StringBuilder sb = new StringBuilder("**Tasks**\n");
         for (int i = 0; i < arr.length(); i++) {
             JSONObject o = arr.optJSONObject(i);
             if (o == null) continue;
-            sb.append("  #").append(i + 1).append(o.optBoolean("done") ? " [DONE] " : " [OPEN] ").append(o.optString("title")).append("\n");
+            sb.append("• #").append(i + 1).append(o.optBoolean("done") ? " [DONE] " : " [OPEN] ").append(o.optString("title")).append("\n");
         }
         return sb.toString().trim();
     }
 
-    private boolean markTaskDone(int idx) {
-        JSONArray arr = getArray(KEY_TASKS);
-        if (idx < 0 || idx >= arr.length()) return false;
-        try {
-            JSONObject o = arr.optJSONObject(idx);
-            if (o != null) o.put("done", true);
-            prefs.edit().putString(KEY_TASKS, arr.toString()).apply();
-            return true;
-        } catch (Exception e) { return false; }
-    }
-
-    private String markTaskOkMsg(int idx) {
-        return markTaskDone(idx) ? "Task #" + (idx + 1) + " marked DONE." : "Task not found.";
+    private String fmtNum(double v) {
+        if (v == Math.rint(v) && Math.abs(v) < 1e15) return String.valueOf((long) v);
+        return String.valueOf(Math.round(v * 10000.0) / 10000.0);
     }
 
     private boolean looksHinglishOrHindi(String low) {
@@ -417,28 +517,14 @@ public class ShadowOwnBrain {
         return false;
     }
 
-    public String getBatterySummary() {
-        IntentFilter f = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
-        Intent i = ctx.registerReceiver(null, f);
-        if (i == null) return "Battery: unavailable";
-        int level = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1);
-        int scale = i.getIntExtra(BatteryManager.EXTRA_SCALE, -1);
-        int status = i.getIntExtra(BatteryManager.EXTRA_STATUS, -1);
-        int pct = (level >= 0 && scale > 0) ? (int) ((level * 100f) / scale) : -1;
-        boolean charging = status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL;
-        return "Battery: " + pct + "% (" + (charging ? "charging" : "discharging") + ")";
-    }
-
     private JSONArray getArray(String key) {
         try { return new JSONArray(prefs.getString(key, "[]")); } catch (Exception e) { return new JSONArray(); }
     }
-
     private void appendItem(String key, String val) {
         JSONArray arr = getArray(key);
         arr.put(val);
         prefs.edit().putString(key, arr.toString()).apply();
     }
-
     private boolean deleteItem(String key, int idx) {
         JSONArray arr = getArray(key);
         if (idx < 0 || idx >= arr.length()) return false;
@@ -447,7 +533,6 @@ public class ShadowOwnBrain {
         prefs.edit().putString(key, next.toString()).apply();
         return true;
     }
-
     private String searchMemories(String lowQuery) {
         String[] words = lowQuery.split("[^a-zA-Z0-9\\u0900-\\u097F\\u0600-\\u06FF]+");
         JSONArray arr = getArray(KEY_ITEMS);
@@ -460,7 +545,6 @@ public class ShadowOwnBrain {
         }
         return bestScore > 0 ? best : null;
     }
-
     private String searchKb(String lowQuery, boolean isHi) {
         String[] words = lowQuery.split("[^a-zA-Z0-9]+");
         int bestScore = 0; String[] best = null;
@@ -471,7 +555,6 @@ public class ShadowOwnBrain {
         }
         return (best == null || bestScore == 0) ? null : (isHi ? best[1] : best[2]);
     }
-
     private Double evalSimpleMath(final String expr) {
         if (expr == null || expr.isEmpty() || expr.length() > 100) return null;
         if (!expr.matches("^[0-9.+\\-*/()%^\\s]+$") || !expr.matches(".*[+\\-*/%^].*")) return null;

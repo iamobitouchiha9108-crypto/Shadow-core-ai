@@ -69,7 +69,7 @@ if [ ! -f "$KEYSTORE" ]; then
     -dname "CN=SHADOW-CORE-AI Local Build,O=SelfHosted,C=IN" >/dev/null 2>&1
 fi
 
-FINAL_APK="$DIST_DIR/shadow-core-ai-v3.5.0-jarvis.apk"
+FINAL_APK="$DIST_DIR/shadow-core-ai-v3.6.0-app.apk"
 echo "[6/6] Signing & verifying APK..."
 "$APKSIGNER" sign \
   --ks "$KEYSTORE" \
