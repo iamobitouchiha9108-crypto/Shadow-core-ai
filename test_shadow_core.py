@@ -294,7 +294,7 @@ class ShadowCoreUpgradeTests(unittest.TestCase):
     def test_14_updater_and_version_api(self):
         st, ver, _ = self._http_json("GET", "/api/version")
         self.assertEqual(st, 200)
-        self.assertEqual(ver["version"], "3.4.0")
+        self.assertEqual(ver["version"], "3.4.1")
         self.assertTrue(ver["compatibility"]["python_ok"])
         self.assertIn("release_notes_preview", ver)
 
@@ -325,6 +325,18 @@ class ShadowCoreUpgradeTests(unittest.TestCase):
         self.assertTrue(hi["ok"])
         self.assertEqual(hi.get("mode"), "chat")
         self.assertNotIn("ollama", hi["output"].lower())
+
+        # Cyber-defense refusal on unauthorized hack request
+        hack = execute_command("Hack the device")
+        self.assertTrue(hack["ok"])
+        self.assertIn("security", hack["output"].lower())
+        self.assertNotIn("i don't have a verified offline answer", hack["output"].lower())
+
+        # Percentage & unit conversions
+        pct = execute_command("500 ka 18%")
+        self.assertIn("90", pct["output"])
+        conv = execute_command("10 km to miles")
+        self.assertIn("6.2137", conv["output"])
 
         # Teach SHADOW right from the terminal and verify retrieval
         learned = execute_command("seekh lo mera favourite color neon green hai")

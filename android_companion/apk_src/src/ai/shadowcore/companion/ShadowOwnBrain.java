@@ -206,11 +206,19 @@ public class ShadowOwnBrain {
                 return out;
             }
 
+            // Safety & authorized cyber-defense guard
+            if (low.matches(".*\\b(hack|hacking|exploit|crack\\s+password|ddos|phishing|malware|ransomware|bypass\\s+security|steal\\s+password)\\b.*")) {
+                out.put("ok", true).put("output", isHi
+                    ? "SHADOW > Unauthorized hacking ya security bypass main nahi karunga.\nApne device ki security check karne ke liye `status` ya `help` chalao."
+                    : "SHADOW > I can't help hack, exploit, or bypass security on any device.\nUse `status` or `help` to inspect your own device safely.");
+                return out;
+            }
+
             // Live internet info guard
             if (low.contains("weather") || low.contains("mausam") || low.contains("stock price") || low.contains("bitcoin") || low.contains("news today") || low.contains("score")) {
                 out.put("ok", true).put("output", isHi
-                    ? "SHADOW > Ye live internet info hai — main apne offline brain se bina verified data ke guess number nahi bataunga."
-                    : "SHADOW > That requires live internet data. Under my truthfulness policy, I won't guess live values offline.");
+                    ? "SHADOW > Ye live internet info hai — offline mode me guess number nahi bataunga."
+                    : "SHADOW > That needs live internet data. I won't guess live values offline.");
                 return out;
             }
 
@@ -218,8 +226,8 @@ public class ShadowOwnBrain {
             String memHit = searchMemories(low);
             if (memHit != null) {
                 out.put("ok", true).put("output", isHi
-                    ? "SHADOW > Tumhari saved memory se mila:\n" + memHit
-                    : "SHADOW > From your saved memory:\n" + memHit);
+                    ? "SHADOW > Saved memory: " + memHit
+                    : "SHADOW > Saved memory: " + memHit);
                 return out;
             }
 
@@ -230,10 +238,10 @@ public class ShadowOwnBrain {
                 return out;
             }
 
-            // Honest fallback (zero Ollama nagging!)
+            // Concise honest fallback
             out.put("ok", true).put("output", isHi
-                ? "SHADOW > Maine samjha: \"" + text + "\".\nIska exact answer meri local memory me abhi nahi hai — main fake answer nahi dunga.\nMujhe sikha do: seekh lo <sahi jawab>  (agli baar khud yaad rakhunga!)"
-                : "SHADOW > I read: \"" + text + "\".\nI don't have an exact verified answer saved yet, so I won't guess.\nTeach me with: learn: <answer>  (I'll remember it next time!)");
+                ? "SHADOW > Iska exact jawab offline memory me nahi hai.\n• Sikha do: seekh lo <jawab>\n• Ya full AI chat ke liye SRV se backend connect karke Gemini/OpenAI key lagao."
+                : "SHADOW > No verified offline answer for that yet.\n• Teach me: learn: <answer>\n• Or connect via SRV with a Gemini/OpenAI key for open-ended AI chat.");
             return out;
         } catch (Exception e) {
             try {
