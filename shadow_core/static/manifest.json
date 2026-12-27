@@ -1,0 +1,9 @@
+{
+  "name": "SHADOW-CORE-AI v3",
+  "short_name": "SHADOW AI",
+  "description": "Multilingual personal AI operating assistant with Matrix Terminal & Blue HUD",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020608",
+  "theme_color": "#00ff88"
+}

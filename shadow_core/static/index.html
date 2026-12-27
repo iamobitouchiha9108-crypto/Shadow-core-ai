@@ -1,0 +1,686 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+  <title>SHADOW-CORE-AI v3 — Personal AI Operating Assistant</title>
+  <meta name="description" content="Self-hosted multilingual personal AI operating assistant with Matrix Terminal, Blue Futuristic HUD, Voice Assistant, Communication Automation, Device Control, and Defensive Monitoring.">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23020608'/%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%2300ff88' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%2300e5ff'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#020608">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body class="ui-dual">
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Top Command Header -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="btn-nav-toggle" class="icon-btn mobile-only" aria-label="Toggle navigation">☰</button>
+      <div class="brand">
+        <span class="brand-dot" id="system-led"></span>
+        <div>
+          <h1 class="brand-title">SHADOW-CORE-AI</h1>
+          <div class="brand-sub" id="brand-meta">v3.2.0 · initializing...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mode-switcher" role="group" aria-label="Interface Mode">
+      <button class="mode-btn" data-ui-mode="matrix" id="mode-matrix">MATRIX TERMINAL</button>
+      <button class="mode-btn" data-ui-mode="hud" id="mode-hud">BLUE HUD</button>
+      <button class="mode-btn active" data-ui-mode="dual" id="mode-dual">DUAL SCREEN</button>
+    </div>
+
+    <div class="topbar-right">
+      <span class="pill" id="lock-badge">UNLOCKED</span>
+      <button class="btn-chip" id="btn-owner-badge">OWNER LOGIN</button>
+    </div>
+  </header>
+
+  <div class="app-shell">
+    <!-- Navigation Sidebar -->
+    <nav class="sidebar" id="sidebar" aria-label="Main Navigation">
+      <button class="nav-item active" data-view="deck">◈ Command Deck</button>
+      <button class="nav-item" data-view="chat">◉ AI Chat</button>
+      <button class="nav-item" data-view="voice">◎ Voice Assistant</button>
+      <button class="nav-item" data-view="comms">✉ Communications <span class="badge" id="nav-draft-badge" hidden>0</span></button>
+      <button class="nav-item" data-view="devices">▣ Devices & Files</button>
+      <button class="nav-item" data-view="modules">⊞ Module Manager</button>
+      <button class="nav-item" data-view="train">⟐ Train & Memory <span class="badge" id="nav-mem-badge" hidden>0</span></button>
+      <button class="nav-item" data-view="security">⛨ Cyber Defense</button>
+      <button class="nav-item" data-view="errors">⚠ Errors & Repair <span class="badge warn" id="nav-err-badge" hidden>0</span></button>
+      <button class="nav-item" data-view="owner">⚙ Owner Control</button>
+      <button class="nav-item" data-view="terminal">❯_ Terminal</button>
+
+      <div class="sidebar-footer">
+        <div class="mini-stat"><span>MODE</span><strong id="sidebar-mode">LOCAL</strong></div>
+        <div class="mini-stat"><span>AI</span><strong id="sidebar-ai">offline</strong></div>
+        <div class="mini-stat"><span>PROMPT</span><strong id="sidebar-mp">checking</strong></div>
+      </div>
+    </nav>
+
+    <!-- Main Workspace -->
+    <main class="workspace" id="workspace">
+
+      <!-- ============== 1. COMMAND DECK (MATRIX / BLUE HUD / DUAL) ============== -->
+      <section class="view active" id="view-deck">
+        <div class="deck-grid" id="deck-grid">
+          <!-- MATRIX TERMINAL PANEL -->
+          <article class="deck-panel matrix-panel" id="panel-matrix">
+            <canvas id="matrix-rain-canvas" class="matrix-rain-bg" aria-hidden="true"></canvas>
+            <div class="panel-chrome matrix-chrome">
+              <div class="panel-title-row">
+                <span class="led green"></span>
+                <h2>MATRIX TERMINAL // LIVE NODE</h2>
+                <span class="mono-tag" id="mx-uptime">UP 0s</span>
+              </div>
+
+              <div class="matrix-grid">
+                <div class="mx-box globe-box">
+                  <div class="mx-label">DIGITAL GLOBE // LOCAL TOPOLOGY</div>
+                  <canvas id="matrix-globe-canvas" width="260" height="190"></canvas>
+                  <div class="mx-caption" id="mx-bind-label">127.0.0.1:8000 (LOOPBACK)</div>
+                </div>
+
+                <div class="mx-box">
+                  <div class="mx-label">SYSTEM MONITOR</div>
+                  <div class="mx-metrics">
+                    <div class="mx-metric"><span>HOST</span><strong id="mx-host">—</strong></div>
+                    <div class="mx-metric"><span>RAM</span><strong id="mx-ram">—</strong></div>
+                    <div class="mx-metric"><span>DISK FREE</span><strong id="mx-disk">—</strong></div>
+                    <div class="mx-metric"><span>LOAD</span><strong id="mx-load">—</strong></div>
+                    <div class="mx-metric"><span>BATTERY</span><strong id="mx-bat">—</strong></div>
+                    <div class="mx-metric"><span>HTTP REQS</span><strong id="mx-reqs">0</strong></div>
+                  </div>
+                  <div class="mx-label" style="margin-top:10px">NETWORK ACTIVITY (5 MIN)</div>
+                  <canvas id="matrix-net-canvas" width="260" height="58"></canvas>
+                </div>
+              </div>
+
+              <div class="mx-box mx-term-box">
+                <div class="mx-label">TERMINAL OUTPUT &amp; COMMAND INPUT</div>
+                <pre class="term-out matrix-out" id="mx-term-out">SHADOW-CORE-AI Matrix Terminal ready. Type 'help' for safe commands.</pre>
+                <div class="quick-chips">
+                  <button class="chip green-chip" data-term-cmd="status" data-target="mx">status</button>
+                  <button class="chip green-chip" data-term-cmd="security" data-target="mx">security</button>
+                  <button class="chip green-chip" data-term-cmd="devices" data-target="mx">devices</button>
+                  <button class="chip green-chip" data-term-cmd="memory" data-target="mx">memory</button>
+                  <button class="chip green-chip" data-term-cmd="clear" data-target="mx">clear</button>
+                </div>
+                <form class="term-form" id="mx-term-form">
+                  <span class="prompt-glyph">$</span>
+                  <input type="text" id="mx-term-input" placeholder="command (help, status, ls)" autocomplete="off">
+                  <button type="submit" class="btn-matrix">RUN</button>
+                </form>
+              </div>
+            </div>
+          </article>
+
+          <!-- BLUE FUTURISTIC HUD PANEL -->
+          <article class="deck-panel hud-panel" id="panel-hud">
+            <div class="hud-scanline" aria-hidden="true"></div>
+            <div class="panel-chrome hud-chrome">
+              <div class="panel-title-row">
+                <span class="led cyan"></span>
+                <h2>BLUE HUD // CORE DIAGNOSTICS</h2>
+                <span class="mono-tag cyan-tag" id="hud-status-tag">PROTECTED</span>
+              </div>
+
+              <div class="hud-layout">
+                <div class="hud-side">
+                  <div class="hud-card">
+                    <div class="hud-label">GATE DIAGNOSTICS</div>
+                    <ul class="gate-list" id="hud-gates">
+                      <li>Loading diagnostics...</li>
+                    </ul>
+                  </div>
+                  <div class="hud-card">
+                    <div class="hud-label">COMMS &amp; VOICE</div>
+                    <div class="hud-kv"><span>Voice Engine</span><strong id="hud-voice-st">—</strong></div>
+                    <div class="hud-kv"><span>WhatsApp</span><strong id="hud-wa-st">—</strong></div>
+                    <div class="hud-kv"><span>Instagram</span><strong id="hud-ig-st">—</strong></div>
+                    <div class="hud-kv"><span>SMS/Calls</span><strong id="hud-sms-st">—</strong></div>
+                  </div>
+                </div>
+
+                <div class="hud-center">
+                  <canvas id="blue-hud-canvas" width="280" height="280"></canvas>
+                  <div class="hud-center-meta">
+                    <div id="hud-core-state">CORE ONLINE</div>
+                    <small id="hud-ai-provider">local_assistant</small>
+                  </div>
+                  <div class="hud-actions">
+                    <button class="btn-hud" data-goto="chat">AI CHAT</button>
+                    <button class="btn-hud" data-goto="voice">VOICE</button>
+                    <button class="btn-hud" data-goto="comms">COMMS</button>
+                    <button class="btn-hud" data-goto="security">AUDIT</button>
+                  </div>
+                </div>
+
+                <div class="hud-side">
+                  <div class="hud-card">
+                    <div class="hud-label">SYSTEM ANALYSIS</div>
+                    <div class="hud-kv"><span>CPU Cores</span><strong id="hud-cpu">—</strong></div>
+                    <div class="hud-kv"><span>Memory Used</span><strong id="hud-mem">—</strong></div>
+                    <div class="hud-kv"><span>Disk Used</span><strong id="hud-disk">—</strong></div>
+                    <div class="hud-kv"><span>HTTP Errors</span><strong id="hud-errs">0</strong></div>
+                    <div class="hud-kv"><span>Unresolved Bugs</span><strong id="hud-bugs">0</strong></div>
+                  </div>
+                  <div class="hud-card">
+                    <div class="hud-label">RECENT AUDIT</div>
+                    <ul class="audit-mini" id="hud-audit"><li>No events yet.</li></ul>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ============== 2. AI CHAT ============== -->
+      <section class="view" id="view-chat">
+        <div class="split-layout chat-split">
+          <aside class="card side-list">
+            <div class="card-head">
+              <h3>Conversations</h3>
+              <button class="btn-sm" id="btn-new-chat">+ New</button>
+            </div>
+            <input type="search" id="chat-search" placeholder="Search chat history...">
+            <div id="chat-conv-list" class="conv-list"></div>
+            <hr>
+            <h4>Quick Translate</h4>
+            <textarea id="tr-input" rows="2" placeholder="Text to translate..."></textarea>
+            <div class="row">
+              <select id="tr-target"></select>
+              <button class="btn-sm" id="btn-translate">Translate</button>
+            </div>
+            <div id="tr-output" class="helper-box"></div>
+          </aside>
+
+          <div class="card chat-main">
+            <div class="card-head">
+              <div>
+                <h2 id="chat-title">SHADOW Multilingual AI Chat</h2>
+                <small id="chat-provider-banner">Provider: local_assistant · Strict truthfulness active</small>
+              </div>
+              <div class="row">
+                <label class="toggle-inline"><input type="checkbox" id="chat-auto-speak"> Speak replies</label>
+              </div>
+            </div>
+
+            <div class="chat-messages" id="chat-messages">
+              <div class="empty-state">Ask a question in English, Hindi, Hinglish, Urdu, or attach a file. SHADOW never invents answers or fakes actions.</div>
+            </div>
+
+            <div id="chat-typing" class="typing-indicator" hidden>SHADOW is processing...</div>
+
+            <form id="chat-form" class="chat-composer">
+              <div class="composer-tools">
+                <label class="btn-chip file-label">📎 Attach File<input type="file" id="chat-file" hidden></label>
+                <span id="chat-file-badge" class="mono-tag" hidden></span>
+                <button type="button" class="btn-chip" id="btn-chat-mic">🎤 Voice Input</button>
+              </div>
+              <div class="composer-row">
+                <textarea id="chat-input" rows="2" placeholder="Message SHADOW in Hindi, English, Hinglish, Urdu..."></textarea>
+                <button type="submit" class="btn-primary">Send</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============== 3. VOICE ASSISTANT ============== -->
+      <section class="view" id="view-voice">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <h2>Voice Assistant Console</h2>
+              <span class="mono-tag" id="voice-state-pill">IDLE</span>
+            </div>
+            <div class="voice-stage">
+              <canvas id="voice-wave-canvas" width="420" height="110"></canvas>
+              <div class="voice-controls">
+                <button class="btn-primary" id="btn-voice-listen">🎤 Start Listening</button>
+                <button class="btn-secondary" id="btn-voice-stop-listen" disabled>Stop Mic</button>
+                <button class="btn-danger" id="btn-voice-stop-speak">■ Stop Speaking</button>
+              </div>
+              <label class="toggle-inline"><input type="checkbox" id="voice-continuous"> Continuous Conversation Mode (explicit activation)</label>
+              <div id="voice-error" class="alert-box warn" hidden></div>
+              <div id="voice-interim" class="helper-box">Press Start Listening and speak in Hindi, English, Urdu, or another supported language.</div>
+            </div>
+
+            <form id="voice-text-fallback" class="inline-form">
+              <input type="text" id="voice-fallback-input" placeholder="Text alternative if mic/STT is unavailable...">
+              <button type="submit" class="btn-sm">Send &amp; Speak</button>
+            </form>
+
+            <div class="voice-reply-box" id="voice-reply-box">
+              <small>Last Assistant Response</small>
+              <p id="voice-last-reply">—</p>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Voice Settings &amp; Capabilities</h2>
+            <div class="form-grid">
+              <label>Recognition &amp; Speech Language
+                <select id="voice-lang"></select>
+              </label>
+              <label>Voice Selection (Browser)
+                <select id="voice-select"><option value="">System Default</option></select>
+              </label>
+              <label><span class="label-inline">Speaking Speed: <strong id="voice-rate-val">1.0</strong>x</span>
+                <input type="range" id="voice-rate" min="0.5" max="2.0" step="0.1" value="1.0">
+              </label>
+              <label class="toggle-inline"><input type="checkbox" id="voice-auto-speak"> Auto-speak replies</label>
+              <div class="row">
+                <button class="btn-primary" id="btn-save-voice-settings">Save Settings (Owner)</button>
+                <button class="btn-chip" id="btn-test-voice">Test Voice Output</button>
+              </div>
+            </div>
+            <hr>
+            <h3>Detected Platform Tools</h3>
+            <pre class="code-box" id="voice-tools-status">Loading...</pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Voice Conversation History</h3>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Time</th><th>Dir</th><th>Lang</th><th>Transcript</th><th>Response</th><th>Status</th></tr></thead>
+              <tbody id="voice-history-body"><tr><td colspan="6">No voice entries yet.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============== 4. COMMUNICATIONS ============== -->
+      <section class="view" id="view-comms">
+        <div class="grid-3" id="comms-status-cards"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <h2>Unified Authorized Inbox</h2>
+              <div class="row">
+                <select id="comms-filter-ch">
+                  <option value="">All Channels</option>
+                  <option value="whatsapp">WhatsApp</option>
+                  <option value="instagram">Instagram</option>
+                  <option value="sms">SMS</option>
+                  <option value="call">Calls</option>
+                </select>
+                <label class="toggle-inline"><input type="checkbox" id="comms-unanswered"> Unanswered</label>
+              </div>
+            </div>
+            <div id="comms-inbox-list" class="conv-list tall"></div>
+            <hr>
+            <h3>Import / Record Incoming Message</h3>
+            <form id="comms-ingest-form" class="form-grid">
+              <div class="row">
+                <select id="ingest-channel">
+                  <option value="whatsapp">WhatsApp</option>
+                  <option value="instagram">Instagram</option>
+                  <option value="sms">SMS</option>
+                  <option value="call">Call Note</option>
+                </select>
+                <input type="text" id="ingest-name" placeholder="Contact name" required>
+              </div>
+              <input type="text" id="ingest-handle" placeholder="Phone (+91...) or IG scoped ID">
+              <textarea id="ingest-content" rows="2" placeholder="Incoming customer message..." required></textarea>
+              <button type="submit" class="btn-primary">Add to Authorized Inbox</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Smart Reply &amp; Draft Studio</h2>
+              <button class="btn-sm" id="btn-comms-summarize">Summarize Thread</button>
+            </div>
+            <div id="comms-thread-view" class="helper-box tall-box">Select a conversation on the left to inspect messages and prepare a reply in the contact's language.</div>
+            <form id="comms-draft-form" class="form-grid">
+              <input type="text" id="draft-instruction" placeholder="Owner instruction (e.g. 'is client ko politely bata do hum samajh gaye')" required>
+              <div class="row">
+                <select id="draft-lang">
+                  <option value="">Match customer language</option>
+                </select>
+                <button type="submit" class="btn-primary">Generate Reply Draft</button>
+              </div>
+            </form>
+            <hr>
+            <h3>Approval Queue (Never Sends Without Authorization)</h3>
+            <div id="comms-queue-list" class="stack-list"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Official API Integrations &amp; Automation Rules (Owner)</h2>
+          <form id="comms-config-form" class="form-grid cols-2">
+            <label>WhatsApp Phone Number ID<input type="text" id="wa-phone-id" placeholder="Meta Cloud API Phone ID"></label>
+            <label>WhatsApp Access Token (encrypted)<input type="password" id="wa-token" placeholder="Paste new token to store encrypted"></label>
+            <label>Instagram User ID<input type="text" id="ig-user-id" placeholder="IG Business Account ID"></label>
+            <label>Instagram Access Token (encrypted)<input type="password" id="ig-token" placeholder="Paste new token to store encrypted"></label>
+            <button type="submit" class="btn-primary">Save Integration Config</button>
+          </form>
+          <p class="muted">Unsupported personal WhatsApp / Instagram call controls are never bypassed. Use manual <code>wa.me</code> handoff links or authorized Termux:API SMS/call-log bridges.</p>
+        </div>
+      </section>
+
+      <!-- ============== 5. DEVICES & PERMISSIONS ============== -->
+      <section class="view" id="view-devices">
+        <div class="grid-2">
+          <div class="card">
+            <h2>Local Device Telemetry</h2>
+            <pre class="code-box" id="dev-local-info">Loading...</pre>
+            <hr>
+            <h3>Open Supported Website (Requires Permission)</h3>
+            <form id="dev-launch-form" class="inline-form">
+              <input type="url" id="dev-launch-url" placeholder="https://example.com" required>
+              <button type="submit" class="btn-sm">Launch URL</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2>Connected Devices Registry</h2>
+            <form id="dev-register-form" class="inline-form">
+              <input type="text" id="dev-reg-name" placeholder="Device name (e.g. My Android Phone)" required>
+              <select id="dev-reg-platform">
+                <option value="android">Android</option>
+                <option value="windows">Windows</option>
+                <option value="linux">Linux</option>
+                <option value="macos">macOS</option>
+                <option value="browser">Browser</option>
+              </select>
+              <button type="submit" class="btn-primary">Register</button>
+            </form>
+            <div id="dev-token-alert" class="alert-box" hidden></div>
+            <div id="dev-list" class="stack-list"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <h2>Authorized File Manager</h2>
+              <small id="files-root-label"></small>
+            </div>
+            <div class="inline-form">
+              <input type="text" id="files-search" placeholder="Search files inside authorized root...">
+              <button class="btn-sm" id="btn-files-refresh">Refresh</button>
+            </div>
+            <div id="files-list" class="file-list"></div>
+            <pre class="code-box" id="file-preview" hidden></pre>
+          </div>
+
+          <div class="card">
+            <h2>Permission Dashboard</h2>
+            <p class="muted">Clear matrix of what SHADOW can and cannot access. Changes require Owner authentication.</p>
+            <div id="permissions-list" class="perm-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============== 6. MODULE MANAGER ============== -->
+      <section class="view" id="view-modules">
+        <div class="grid-2">
+          <div class="card">
+            <h2>Installed &amp; Staged Modules</h2>
+            <div id="modules-list" class="stack-list"></div>
+          </div>
+
+          <div class="card">
+            <h2>Add / Upload Python Module (Quarantined First)</h2>
+            <p class="muted">Uploaded code is statically inspected via AST, hashed with SHA-256, and <strong>never executed automatically</strong> until approved by the owner.</p>
+            <form id="module-stage-form" class="form-grid">
+              <input type="text" id="mod-filename" placeholder="my_tool.py" required>
+              <textarea id="mod-source" rows="10" placeholder='MODULE_INFO = {"name": "hello", "version": "1.0.0", "description": "Sample"}
+
+def run(context):
+    return {"message": "Hello from SHADOW module", "payload": context["payload"]}'></textarea>
+              <button type="submit" class="btn-primary">Inspect &amp; Stage Module</button>
+            </form>
+            <pre class="code-box" id="mod-output" hidden></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============== 7. TRAIN MODE & MEMORY ============== -->
+      <section class="view" id="view-train">
+        <div class="grid-2">
+          <div class="card">
+            <h2>Long-Term Memory (Approval Required)</h2>
+            <form id="mem-propose-form" class="inline-form">
+              <input type="text" id="mem-cat" value="general" placeholder="Category" style="max-width:130px">
+              <input type="text" id="mem-content" placeholder="Propose a fact/preference to remember..." required>
+              <button type="submit" class="btn-primary">Propose</button>
+            </form>
+            <h3>Pending Approval</h3>
+            <div id="mem-pending-list" class="stack-list"></div>
+            <h3>Approved Memories</h3>
+            <div id="mem-approved-list" class="stack-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>TRAIN MODE (Retrieval &amp; data.jsonl)</h2>
+              <button class="btn-sm" id="btn-export-jsonl">Export data.jsonl</button>
+            </div>
+            <p class="alert-box warn">Honest note: Adding documents/examples expands SHADOW's local retrieval context and exports <code>data.jsonl</code>. It does <strong>not</strong> automatically retrain underlying LLM weights.</p>
+            <form id="train-add-form" class="form-grid">
+              <div class="row">
+                <select id="train-kind">
+                  <option value="example">Example</option>
+                  <option value="document">Document</option>
+                  <option value="qa">Q&amp;A</option>
+                  <option value="instruction">Style Instruction</option>
+                </select>
+                <input type="text" id="train-title" placeholder="Title" required>
+              </div>
+              <input type="text" id="train-tags" placeholder="Tags (comma-separated)">
+              <textarea id="train-content" rows="4" placeholder="Paste approved knowledge or example..." required></textarea>
+              <button type="submit" class="btn-primary">Add Training Record</button>
+            </form>
+            <div id="train-records-list" class="stack-list"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>Protected MASTER PROMPT (Read-Only)</h2>
+            <span class="mono-tag" id="mp-integrity-badge">CHECKING...</span>
+          </div>
+          <pre class="code-box" id="master-prompt-view">Loading...</pre>
+        </div>
+      </section>
+
+      <!-- ============== 8. CYBER DEFENSE ============== -->
+      <section class="view" id="view-security">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <h2>Real-Time Defensive Monitor</h2>
+              <button class="btn-sm" id="btn-ack-alerts">Acknowledge Auth Alerts</button>
+            </div>
+            <pre class="code-box" id="sec-defence-json">Loading...</pre>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <h2>Security Configuration Audit</h2>
+              <button class="btn-sm" id="btn-run-audit">Run Audit</button>
+            </div>
+            <div id="sec-audit-checks" class="stack-list"></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h2>Private/Loopback Scope Validator</h2>
+            <form id="sec-validate-form" class="inline-form">
+              <input type="text" id="sec-target-ip" placeholder="127.0.0.1 or 192.168.1.1" required>
+              <button type="submit" class="btn-primary">Validate Scope</button>
+            </form>
+            <pre class="code-box" id="sec-validate-out" hidden></pre>
+            <hr>
+            <h3>Authorized Local Port Check (Opt-In)</h3>
+            <form id="sec-port-form" class="form-grid">
+              <div class="row">
+                <input type="text" id="sec-port-ip" value="127.0.0.1" placeholder="Loopback/private IP">
+                <input type="text" id="sec-port-list" value="8000,11434" placeholder="Ports e.g. 8000,11434">
+              </div>
+              <label class="toggle-inline"><input type="checkbox" id="sec-port-auth"> I explicitly authorize checking these local ports.</label>
+              <button type="submit" class="btn-sm">Check Authorized Ports</button>
+            </form>
+            <pre class="code-box" id="sec-port-out" hidden></pre>
+          </div>
+          <div class="card">
+            <h2>Emergency Security Lock</h2>
+            <p class="muted">Locking halts AI chat execution while keeping diagnostics readable. Requires authenticated owner session.</p>
+            <div class="row">
+              <button class="btn-danger" id="btn-lock-on">🔒 Activate Emergency Lock</button>
+              <button class="btn-primary" id="btn-lock-off">🔓 Unlock System</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============== 9. ERRORS & REPAIR ============== -->
+      <section class="view" id="view-errors">
+        <div class="card">
+          <div class="card-head">
+            <h2>Automatic Error Detection &amp; Self-Checks</h2>
+            <div class="row">
+              <button class="btn-sm" id="btn-syntax-check">Run Syntax Check</button>
+              <button class="btn-primary" id="btn-self-test">Run Automated Tests</button>
+            </div>
+          </div>
+          <pre class="code-box" id="repair-test-output" hidden></pre>
+          <p class="muted">No destructive repairs are applied automatically. Create a backup before applying manual fixes.</p>
+          <div id="errors-list" class="stack-list"></div>
+        </div>
+      </section>
+
+      <!-- ============== 10. OWNER CONTROL PANEL ============== -->
+      <section class="view" id="view-owner">
+        <div class="grid-2">
+          <div class="card" id="owner-auth-card">
+            <h2 id="owner-auth-title">Owner Authentication</h2>
+            <div id="owner-setup-box" hidden>
+              <p class="alert-box">No owner is configured yet. Set your own identity and strong PIN/passphrase (minimum 6 characters).</p>
+              <form id="owner-setup-form" class="form-grid">
+                <input type="text" id="setup-name" placeholder="Owner display name" required>
+                <input type="text" id="setup-id" placeholder="Owner ID (optional)">
+                <input type="password" id="setup-pin" placeholder="Choose strong PIN/passphrase (min 6 chars)" required>
+                <button type="submit" class="btn-primary">Complete Owner Setup</button>
+              </form>
+            </div>
+
+            <div id="owner-login-box" hidden>
+              <form id="owner-login-form" class="inline-form">
+                <input type="password" id="login-pin" placeholder="Enter Owner PIN / passphrase" required>
+                <button type="submit" class="btn-primary">Sign In</button>
+              </form>
+            </div>
+
+            <div id="owner-signed-box" hidden>
+              <div class="alert-box success">Authenticated as <strong id="owner-signed-name"></strong>.</div>
+              <form id="owner-profile-form" class="inline-form">
+                <input type="text" id="owner-new-name" placeholder="Update display name">
+                <button type="submit" class="btn-sm">Save Name</button>
+              </form>
+              <form id="owner-pin-form" class="form-grid">
+                <div class="row">
+                  <input type="password" id="pin-current" placeholder="Current PIN" required>
+                  <input type="password" id="pin-new" placeholder="New PIN (min 6 chars)" required>
+                </div>
+                <button type="submit" class="btn-sm">Rotate Owner PIN</button>
+              </form>
+              <div class="row" style="margin-top:8px">
+                <button class="btn-secondary" id="btn-owner-logout">Sign Out</button>
+                <button class="btn-danger" id="btn-revoke-sessions">Revoke All Sessions</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>AI Model &amp; Provider Configuration</h2>
+            <form id="ai-config-form" class="form-grid">
+              <label>Provider
+                <select id="ai-provider">
+                  <option value="local_assistant">Local Offline Assistant (Built-in)</option>
+                  <option value="ollama">Ollama (Local LLM Server)</option>
+                  <option value="openai_compatible">OpenAI-Compatible API</option>
+                  <option value="gemini">Google Gemini API</option>
+                </select>
+              </label>
+              <label>Model Name<input type="text" id="ai-model" placeholder="shadow-local-v3 / llama3.2 / gpt-4o-mini / gemini-2.0-flash"></label>
+              <label>Base URL (Ollama or OpenAI-compatible)<input type="text" id="ai-base-url" placeholder="http://127.0.0.1:11434"></label>
+              <label>Temperature<input type="number" id="ai-temp" min="0" max="1.5" step="0.1" value="0.3"></label>
+              <label class="toggle-inline"><input type="checkbox" id="ai-strict" checked> Strict Truthfulness Policy</label>
+              <button type="submit" class="btn-primary">Save AI Config</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h2>Encrypted Secrets Vault</h2>
+            <small id="crypto-backend-label"></small>
+            <form id="secret-form" class="form-grid">
+              <select id="secret-key">
+                <option value="ai_api_key">ai_api_key (OpenAI-compatible)</option>
+                <option value="gemini_api_key">gemini_api_key (Google Gemini)</option>
+                <option value="whatsapp_access_token">whatsapp_access_token</option>
+                <option value="instagram_access_token">instagram_access_token</option>
+              </select>
+              <input type="password" id="secret-value" placeholder="Secret value (never returned plaintext)" required>
+              <button type="submit" class="btn-primary">Encrypt &amp; Save Secret</button>
+            </form>
+            <div id="secrets-list" class="stack-list"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>Database &amp; Backups</h2>
+              <button class="btn-primary" id="btn-create-backup">Create Backup</button>
+            </div>
+            <pre class="code-box" id="db-stats-box">Loading...</pre>
+            <div id="backups-list" class="stack-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============== 11. DEDICATED TERMINAL ============== -->
+      <section class="view" id="view-terminal">
+        <div class="card terminal-full-card">
+          <div class="card-head">
+            <h2>SHADOW Safe Functional Terminal</h2>
+            <small>Restricted allowlist · No arbitrary privileged web shell</small>
+          </div>
+          <pre class="term-out matrix-out tall-term" id="full-term-out">Type 'help' to list all supported commands.</pre>
+          <div class="quick-chips">
+            <button class="chip green-chip" data-term-cmd="help" data-target="full">help</button>
+            <button class="chip green-chip" data-term-cmd="status" data-target="full">status</button>
+            <button class="chip green-chip" data-term-cmd="security" data-target="full">security</button>
+            <button class="chip green-chip" data-term-cmd="modules" data-target="full">modules</button>
+            <button class="chip green-chip" data-term-cmd="train" data-target="full">train</button>
+            <button class="chip green-chip" data-term-cmd="calls" data-target="full">calls</button>
+            <button class="chip green-chip" data-term-cmd="db" data-target="full">db</button>
+            <button class="chip green-chip" data-term-cmd="python-check" data-target="full">python-check</button>
+            <button class="chip green-chip" data-term-cmd="clear" data-target="full">clear</button>
+          </div>
+          <form class="term-form" id="full-term-form">
+            <span class="prompt-glyph">$</span>
+            <input type="text" id="full-term-input" placeholder="Command (use ↑/↓ for history)" autocomplete="off">
+            <button type="submit" class="btn-matrix">EXECUTE</button>
+          </form>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
