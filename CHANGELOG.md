@@ -1,5 +1,14 @@
 # Changelog
 
+## 3.7.0 — 2026-12-27
+- **Voice & Natural Conversation Upgrade (`dist/shadow-core-ai-v3.7.0-app.apk`):**
+  - **Auto-speak ON by default** (with one-time migration for upgrades from v3.6.0 and instant mute toggle).
+  - **Fixed garbled accent/pronunciation:** Smart per-message script routing (`en-IN` for English/Hinglish Latin text, `hi-IN` for Devanagari Hindi, `ur-PK` for Urdu/Arabic) instead of forcing a Hindi voice onto English letters.
+  - **Best offline voice auto-picker** via Android `tts.getVoices()` + **Voice Picker dropdown**, **Speaking Speed (0.7x–1.4x)** & **Pitch (0.8–1.2)** sliders, and one-tap **Phone TTS Settings** button.
+  - **Speech text cleaner:** Removes markdown, symbols, bullets, URLs, version numbers, and emojis before speaking so replies sound smooth and human.
+  - **Pending utterance queue + `UtteranceProgressListener`:** No dropped speech during startup, live glowing `SPEAKING` animation on the Matrix Globe / Blue HUD Arc Reactor, and automatic warm voice greeting on launch.
+  - **Prominent `TALK` / `STOP` button** in the hero panel (plus tap-to-talk on the glowing core) and warmer, concise conversational replies in `ShadowOwnBrain.java` (including voice commands like `hindi me bolo`, `english me bolo`, `urdu me bolo`, `stop`, `sun rahe ho`).
+
 ## 3.6.0 — 2026-12-27
 - **Properly Rebuilt Android App (`dist/shadow-core-ai-v3.6.0-app.apk`):**
   - Fixed **Android 15 (`targetSdk 35`) edge-to-edge WindowInsets** (status bar, punch-hole/notch, navigation bar, and keyboard IME overlap).

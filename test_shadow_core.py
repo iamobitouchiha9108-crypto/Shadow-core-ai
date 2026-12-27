@@ -294,7 +294,7 @@ class ShadowCoreUpgradeTests(unittest.TestCase):
     def test_14_updater_and_version_api(self):
         st, ver, _ = self._http_json("GET", "/api/version")
         self.assertEqual(st, 200)
-        self.assertEqual(ver["version"], "3.6.0")
+        self.assertEqual(ver["version"], "3.7.0")
         self.assertTrue(ver["compatibility"]["python_ok"])
         self.assertIn("release_notes_preview", ver)
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>SHADOW-CORE-AI v3.6.0</title>
+<title>SHADOW v3.7.0</title>
 <link rel="icon" href="data:,">
 <style>
   :root {
@@ -70,17 +70,41 @@
 
   /* Terminal Hero */
   .hero {
-    display: flex; align-items: center; gap: 10px; padding: 8px 12px 6px;
+    display: flex; align-items: center; gap: 10px; padding: 8px 12px;
     border-bottom: 1px solid rgba(255,255,255,0.06); flex-shrink: 0;
   }
-  #hero-canvas { width: 92px; height: 92px; flex-shrink: 0; }
-  .telemetry { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  #hero-canvas { width: 88px; height: 88px; flex-shrink: 0; cursor: pointer; }
+  .hero-right { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .telemetry { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
   .tel {
     background: var(--surface); border: 1px solid var(--border);
-    border-radius: 8px; padding: 5px 8px;
+    border-radius: 8px; padding: 4px 8px;
   }
-  .tel span { display: block; font: 9px var(--mono); color: var(--muted); }
-  .tel strong { font: 700 11.5px var(--mono); color: var(--accent); }
+  .tel span { display: block; font: 8.5px var(--mono); color: var(--muted); }
+  .tel strong { font: 700 11px var(--mono); color: var(--accent); }
+  .talk-bar { display: flex; align-items: center; gap: 6px; }
+  .btn-talk {
+    flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid var(--accent); background: rgba(0,255,136,0.12); color: var(--accent);
+    border-radius: 10px; padding: 7px 10px; font: 700 12px var(--mono); letter-spacing: 0.8px; cursor: pointer;
+  }
+  body.mode-hud .btn-talk { background: rgba(0,229,255,0.12); }
+  .btn-talk.speaking {
+    background: rgba(255,93,115,0.18); border-color: var(--danger); color: #ffd4db;
+    box-shadow: 0 0 12px rgba(255,93,115,0.35);
+  }
+  .btn-talk.listening {
+    background: var(--accent); color: #02100a;
+    box-shadow: 0 0 14px var(--accent);
+  }
+  .voice-state-pill {
+    font: 700 9.5px var(--mono); color: var(--muted); text-transform: uppercase;
+    padding: 4px 7px; border-radius: 7px; border: 1px solid var(--border); background: rgba(0,0,0,0.4);
+  }
+  .voice-state-pill.active { color: var(--accent); border-color: var(--accent); }
+  .range-row { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .range-row input[type="range"] { flex: 1; accent-color: var(--accent); }
+  .range-val { font: 700 11px var(--mono); color: var(--accent); min-width: 34px; text-align: right; }
 
   /* Auto-compact hero when mobile keyboard opens */
   @media (max-height: 540px) {
@@ -126,7 +150,7 @@
   .chips::-webkit-scrollbar { display: none; }
   .chip {
     flex-shrink: 0; border: 1px solid var(--border); background: var(--surface);
-    color: var(--accent); border-radius: 999px; padding: 4px 8px; font: 10.5px var(--mono); cursor: pointer;
+    color: var(--accent); border-radius: 999px; padding: 4px 6.5px; font: 10px var(--mono); cursor: pointer;
   }
   .page-scroll, .chat-feed { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
   .page-scroll::-webkit-scrollbar, .chat-feed::-webkit-scrollbar { width: 4px; }
@@ -239,7 +263,7 @@
       <button data-mode="hud" id="m-hud">BLUE HUD</button>
     </div>
     <div class="row" style="gap:5px">
-      <button class="top-icon" id="btn-tts-toggle" title="Toggle voice replies">🔇</button>
+      <button class="top-icon" id="btn-tts-toggle" title="Toggle voice replies">🔊</button>
       <button class="top-icon" id="btn-server-top" title="Server URL">SRV</button>
     </div>
   </header>
@@ -248,23 +272,30 @@
     <!-- TAB 1: TERMINAL -->
     <section class="page active" id="pg-terminal">
       <div class="hero">
-        <canvas id="hero-canvas" width="184" height="184"></canvas>
-        <div class="telemetry">
-          <div class="tel"><span>BATTERY</span><strong id="t-bat">—</strong></div>
-          <div class="tel"><span>RAM USED</span><strong id="t-ram">—</strong></div>
-          <div class="tel"><span>FREE DISK</span><strong id="t-disk">—</strong></div>
-          <div class="tel"><span>NETWORK</span><strong id="t-net">—</strong></div>
+        <canvas id="hero-canvas" width="176" height="176" title="Tap to talk"></canvas>
+        <div class="hero-right">
+          <div class="telemetry">
+            <div class="tel"><span>BATTERY</span><strong id="t-bat">—</strong></div>
+            <div class="tel"><span>RAM USED</span><strong id="t-ram">—</strong></div>
+            <div class="tel"><span>FREE DISK</span><strong id="t-disk">—</strong></div>
+            <div class="tel"><span>NETWORK</span><strong id="t-net">—</strong></div>
+          </div>
+          <div class="talk-bar">
+            <button type="button" class="btn-talk" id="btn-hero-talk">🎤 TALK</button>
+            <span class="voice-state-pill" id="voice-state-pill">READY</span>
+          </div>
         </div>
       </div>
 
       <div class="chat-feed" id="chat-feed"></div>
 
       <div class="chips">
+        <button class="chip" data-quick="Hello Shadow">hello</button>
         <button class="chip" data-quick="briefing">briefing</button>
-        <button class="chip" data-quick="status">status</button>
+        <button class="chip" data-quick="time kya hai">time</button>
+        <button class="chip" data-quick="joke sunao">joke</button>
         <button class="chip" data-quick="tasks">tasks</button>
-        <button class="chip" data-quick="passgen">passgen</button>
-        <button class="chip" data-quick="help">help</button>
+        <button class="chip" data-quick="status">status</button>
         <button class="chip" data-quick="clear">clear</button>
       </div>
 
@@ -349,25 +380,43 @@
     <section class="page" id="pg-settings">
       <div class="page-scroll">
         <div class="card">
-          <h3>VOICE &amp; INTERFACE</h3>
-          <div class="toggle-row"><span>Auto-speak replies (TTS)</span><input type="checkbox" id="set-speak"></div>
+          <h3>VOICE &amp; SPEECH</h3>
+          <div class="toggle-row"><span>Auto-speak replies (ON by default)</span><input type="checkbox" id="set-speak" checked></div>
           <label class="muted">Voice Language
             <select class="field" id="set-lang">
-              <option value="hi-IN">Hindi / Hinglish (hi-IN)</option>
-              <option value="en-IN">English India (en-IN)</option>
+              <option value="auto">Auto (English/Hinglish → en-IN, Hindi → hi-IN)</option>
+              <option value="en-IN">English India (en-IN — clear Hinglish)</option>
+              <option value="hi-IN">Hindi Devanagari (hi-IN)</option>
               <option value="en-US">English US (en-US)</option>
               <option value="ur-PK">Urdu (ur-PK)</option>
             </select>
           </label>
-          <div class="row">
-            <button class="btn" id="btn-test-tts">TEST VOICE</button>
-            <button class="btn danger" id="btn-stop-tts">STOP SPEAK</button>
+          <label class="muted">Android Voice (Google / Samsung TTS)
+            <select class="field" id="set-voice">
+              <option value="">Auto (Best offline voice)</option>
+            </select>
+          </label>
+          <div class="range-row">
+            <span class="muted">Speed</span>
+            <input type="range" id="set-rate" min="0.7" max="1.4" step="0.05" value="0.95">
+            <span class="range-val" id="val-rate">0.95x</span>
           </div>
+          <div class="range-row">
+            <span class="muted">Pitch</span>
+            <input type="range" id="set-pitch" min="0.8" max="1.2" step="0.05" value="1.0">
+            <span class="range-val" id="val-pitch">1.00</span>
+          </div>
+          <div class="row">
+            <button class="btn primary" id="btn-test-tts">TEST VOICE</button>
+            <button class="btn danger" id="btn-stop-tts">STOP</button>
+          </div>
+          <button class="btn" id="btn-open-tts-settings">PHONE TTS SETTINGS</button>
+          <div class="muted" id="tts-status-note">Checking Android speech engine...</div>
         </div>
 
         <div class="card">
           <h3>AI BRAIN (OPTIONAL CLOUD KEY)</h3>
-          <div class="muted">Built-in <strong>ShadowOwnBrain</strong> works offline automatically. Add your own Gemini or OpenAI API key below for full generative AI chat (stored privately on this phone only).</div>
+          <div class="muted">Built-in <strong>Shadow Own Brain</strong> works offline automatically. Add your own Gemini or OpenAI API key below for full generative AI chat (stored privately on this phone only).</div>
           <select class="field" id="set-ai-provider">
             <option value="own">SHADOW Own Brain (Built-in Offline)</option>
             <option value="gemini">Google Gemini API (Own Key)</option>
@@ -399,7 +448,7 @@
             <button class="btn" id="btn-srv-settings">CONNECT SERVER</button>
             <button class="btn danger" id="btn-clear-chat">CLEAR CHAT</button>
           </div>
-          <div class="muted" id="app-ver-label">SHADOW-CORE-AI v3.6.0 · Standalone Android App</div>
+          <div class="muted" id="app-ver-label">SHADOW v3.7.0 · Standalone Android App</div>
         </div>
       </div>
     </section>
@@ -423,7 +472,69 @@
   const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const fmtMd = (s) => esc(s).replace(/`([^`\n]+)`/g, "<code>$1</code>").replace(/\*\*([^*\n]+)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>");
 
-  let state = { mode: "matrix", autoSpeak: false, voiceLang: "hi-IN", activeState: "idle" };
+  let state = {
+    mode: "matrix",
+    autoSpeak: true,
+    voiceLang: "auto",
+    voiceName: "",
+    speechRate: 0.95,
+    speechPitch: 1.0,
+    activeState: "idle" // idle | listening | thinking | speaking
+  };
+
+  function setVoiceState(s) {
+    state.activeState = s || "idle";
+    const pill = $("voice-state-pill");
+    const btn = $("btn-hero-talk");
+    if (pill) {
+      pill.textContent = state.activeState === "idle" ? "READY" : state.activeState.toUpperCase();
+      pill.classList.toggle("active", state.activeState !== "idle");
+    }
+    if (btn) {
+      btn.classList.toggle("speaking", state.activeState === "speaking");
+      btn.classList.toggle("listening", state.activeState === "listening");
+      if (state.activeState === "speaking") btn.textContent = "⏹ STOP";
+      else if (state.activeState === "listening") btn.textContent = "🎙 LISTEN";
+      else if (state.activeState === "thinking") btn.textContent = "… WAIT";
+      else btn.textContent = "🎤 TALK";
+    }
+  }
+
+  function startOrStopVoice() {
+    if (!hasNative()) { toast("Voice requires Android APK"); return; }
+    if (state.activeState === "speaking") {
+      ShadowAndroid.stopSpeaking();
+      setVoiceState("idle");
+      return;
+    }
+    setVoiceState("listening");
+    ShadowAndroid.startVoiceInput();
+  }
+
+  function saveVoicePrefs() {
+    if (!hasNative()) return;
+    if (typeof ShadowAndroid.saveVoiceSettingsFull === "function") {
+      ShadowAndroid.saveVoiceSettingsFull(state.voiceLang, state.autoSpeak, state.voiceName, state.speechRate, state.speechPitch);
+    } else {
+      ShadowAndroid.saveVoiceSettings(state.voiceLang, state.autoSpeak);
+    }
+  }
+
+  function populateVoices() {
+    const sel = $("set-voice");
+    if (!sel) return;
+    let voices = [];
+    if (hasNative() && typeof ShadowAndroid.getInstalledVoicesJson === "function") {
+      try { voices = JSON.parse(ShadowAndroid.getInstalledVoicesJson()) || []; } catch {}
+    }
+    sel.innerHTML = `<option value="">Auto (Best offline voice)</option>` +
+      voices.map((v) => `<option value="${esc(v.name)}">${esc(v.label)}</option>`).join("");
+    if (state.voiceName && Array.from(sel.options).some((o) => o.value === state.voiceName)) {
+      sel.value = state.voiceName;
+    } else {
+      sel.value = "";
+    }
+  }
 
   function toast(msg) {
     const t = $("toast");
@@ -447,6 +558,7 @@
     document.querySelectorAll(".page").forEach((p) => p.classList.toggle("active", p.id === "pg-" + name));
     if (name === "tasks") renderTasks();
     if (name === "memory") renderMemories();
+    if (name === "settings") populateVoices();
   }
 
   function renderStats(stats) {
@@ -490,8 +602,8 @@
   function welcomeBubble() {
     if ($("chat-feed").children.length === 0) {
       addBubble("assistant",
-        "**SHADOW-CORE-AI v3.6.0** online.\nTry: `briefing`, `status`, `task add ...`, `passgen`, `500 ka 18%`, `10 gb to mb`, `yaad rakh ...` — ya seedha baat karo!",
-        "shadow_own");
+        "Hello! Main **Shadow** hoon. Upar **TALK** dabao ya neeche likh kar seedha baat karo.",
+        "shadow");
     }
   }
 
@@ -505,12 +617,12 @@
       return;
     }
     addBubble("user", txt, "you");
-    state.activeState = "thinking";
+    setVoiceState("thinking");
     if (hasNative()) {
       ShadowAndroid.sendMessageAsync(txt);
     } else {
       setTimeout(() => {
-        window.__onShadowReply(JSON.stringify({ text: "Browser preview active. Install the Android APK for native SHADOW AI, RAM/battery telemetry, tasks, voice & TTS.", source: "preview" }));
+        window.__onShadowReply(JSON.stringify({ text: "Browser preview active. Install the Android APK for native voice, TTS, RAM/battery telemetry, tasks & memory.", source: "preview" }));
       }, 150);
     }
   }
@@ -520,22 +632,50 @@
     welcomeBubble();
   };
   window.__onShadowReply = (jsonStr) => {
-    state.activeState = "idle";
+    setVoiceState("idle");
     let d = {};
-    try { d = JSON.parse(jsonStr); } catch { d = { text: jsonStr, source: "shadow_own" }; }
-    addBubble("assistant", d.text || "", d.source || "shadow_own");
-    if (state.autoSpeak && hasNative() && d.text) {
+    try { d = JSON.parse(jsonStr); } catch { d = { text: jsonStr, source: "shadow" }; }
+    addBubble("assistant", d.text || "", d.source || "shadow");
+    if (state.autoSpeak && hasNative() && d.text && d.action !== "stop_speak") {
       ShadowAndroid.speak(d.text);
     }
     refreshStats();
   };
   window.__onShadowVoiceResult = (spoken) => {
-    state.activeState = "idle";
+    setVoiceState("idle");
     if (spoken) sendMsg(spoken);
   };
   window.__onShadowVoiceError = (err) => {
-    state.activeState = "idle";
+    setVoiceState("idle");
     toast("Voice: " + err);
+  };
+  window.__onShadowSpeaking = (flag) => {
+    const isSpeaking = flag === true || flag === "true";
+    if (isSpeaking) setVoiceState("speaking");
+    else if (state.activeState === "speaking") setVoiceState("idle");
+  };
+  window.__onShadowLangChanged = (newLang) => {
+    state.voiceLang = newLang || "auto";
+    state.voiceName = "";
+    if ($("set-lang")) $("set-lang").value = state.voiceLang;
+    populateVoices();
+  };
+  window.__onShadowTtsStatus = (jsonStr) => {
+    const note = $("tts-status-note");
+    if (!note) return;
+    let st = {};
+    try { st = JSON.parse(jsonStr); } catch {}
+    if (st.ready) {
+      const cnt = st.voice_count || 0;
+      note.style.color = cnt > 0 ? "var(--accent)" : "var(--danger)";
+      note.textContent = cnt > 0
+        ? `Ready (${cnt} voices) · Engine: ${st.engine || "Android TTS"}`
+        : "No TTS voices found — tap PHONE TTS SETTINGS to download Google Speech Services voice pack.";
+      populateVoices();
+    } else {
+      note.style.color = "var(--danger)";
+      note.textContent = st.error || "TTS engine not ready yet — check PHONE TTS SETTINGS.";
+    }
   };
 
   function renderTasks() {
@@ -591,18 +731,14 @@
     $("chat-input").value = "";
     sendMsg(v);
   });
-  $("btn-mic").addEventListener("click", () => {
-    if (!hasNative()) { toast("Voice requires Android APK"); return; }
-    state.activeState = "listening";
-    ShadowAndroid.startVoiceInput();
-  });
+  $("btn-mic").addEventListener("click", startOrStopVoice);
+  $("btn-hero-talk").addEventListener("click", startOrStopVoice);
+  $("hero-canvas").addEventListener("click", startOrStopVoice);
   $("btn-tts-toggle").addEventListener("click", () => {
     state.autoSpeak = !state.autoSpeak;
     updateTtsBtn();
-    if (hasNative()) {
-      ShadowAndroid.saveVoiceSettings(state.voiceLang, state.autoSpeak);
-      if (!state.autoSpeak) ShadowAndroid.stopSpeaking();
-    }
+    saveVoicePrefs();
+    if (!state.autoSpeak && hasNative()) ShadowAndroid.stopSpeaking();
     toast(state.autoSpeak ? "Auto-speak ON" : "Auto-speak OFF");
   });
   $("btn-server-top").addEventListener("click", () => { if (hasNative()) ShadowAndroid.openServerDialog(); });
@@ -652,15 +788,48 @@
   $("set-speak").addEventListener("change", () => {
     state.autoSpeak = $("set-speak").checked;
     updateTtsBtn();
-    if (hasNative()) ShadowAndroid.saveVoiceSettings(state.voiceLang, state.autoSpeak);
+    saveVoicePrefs();
   });
   $("set-lang").addEventListener("change", () => {
     state.voiceLang = $("set-lang").value;
-    if (hasNative()) ShadowAndroid.saveVoiceSettings(state.voiceLang, state.autoSpeak);
-    toast("Voice language: " + state.voiceLang);
+    state.voiceName = "";
+    saveVoicePrefs();
+    populateVoices();
+    toast("Voice language updated");
   });
-  $("btn-test-tts").addEventListener("click", () => { if (hasNative()) ShadowAndroid.speak("SHADOW systems online and ready."); });
-  $("btn-stop-tts").addEventListener("click", () => { if (hasNative()) ShadowAndroid.stopSpeaking(); });
+  $("set-voice").addEventListener("change", () => {
+    state.voiceName = $("set-voice").value;
+    saveVoicePrefs();
+    toast(state.voiceName ? "Voice selected" : "Auto offline voice");
+  });
+  $("set-rate").addEventListener("input", () => {
+    state.speechRate = parseFloat($("set-rate").value || "0.95");
+    $("val-rate").textContent = state.speechRate.toFixed(2) + "x";
+    saveVoicePrefs();
+  });
+  $("set-pitch").addEventListener("input", () => {
+    state.speechPitch = parseFloat($("set-pitch").value || "1.0");
+    $("val-pitch").textContent = state.speechPitch.toFixed(2);
+    saveVoicePrefs();
+  });
+  $("btn-test-tts").addEventListener("click", () => {
+    if (!hasNative()) { toast("TTS test requires Android APK"); return; }
+    let sample = "Hi! I am Shadow. My voice is now clear and ready to talk with you.";
+    if (state.voiceLang === "hi-IN") sample = "नमस्ते! मैं शैडो हूँ। मेरी आवाज़ अब साफ़ और तैयार है।";
+    else if (state.voiceLang === "ur-PK") sample = "السلام علیکم! میں شیڈو ہوں۔ میری آواز اب واضح اور تیار ہے۔";
+    ShadowAndroid.speak(sample);
+  });
+  $("btn-stop-tts").addEventListener("click", () => {
+    if (hasNative()) ShadowAndroid.stopSpeaking();
+    setVoiceState("idle");
+  });
+  $("btn-open-tts-settings").addEventListener("click", () => {
+    if (hasNative() && typeof ShadowAndroid.openTtsSettings === "function") {
+      ShadowAndroid.openTtsSettings();
+    } else {
+      toast("Open Android Settings -> Text-to-speech output");
+    }
+  });
 
   $("btn-save-ai").addEventListener("click", () => {
     if (!hasNative()) return;
@@ -758,9 +927,10 @@
         hctx.beginPath(); hctx.ellipse(cx, cy, Math.abs(Math.cos(a)) * r, r, 0, 0, Math.PI * 2); hctx.stroke();
       }
       hctx.fillStyle = "#00ff88";
-      hctx.font = "700 11px monospace";
+      hctx.font = "700 10.5px monospace";
       hctx.textAlign = "center";
-      hctx.fillText(fast ? "ACTIVE" : "OWN AI", cx, cy + 4);
+      const lbl = state.activeState === "idle" ? "SHADOW" : state.activeState.toUpperCase();
+      hctx.fillText(lbl, cx, cy + 4);
     } else {
       hctx.save(); hctx.translate(cx, cy); hctx.rotate(t * 0.4);
       for (let i = 0; i < 24; i++) {
@@ -776,11 +946,12 @@
         hctx.beginPath(); hctx.arc(cx, cy, r, t * s + Math.PI, t * s + Math.PI + sp * 0.55); hctx.stroke();
       });
       hctx.fillStyle = "#ccf7ff";
-      hctx.font = "700 11px monospace";
+      hctx.font = "700 10.5px monospace";
       hctx.textAlign = "center";
-      hctx.fillText(fast ? "ACTIVE" : "JARVIS", cx, cy + 4);
+      const lbl = state.activeState === "idle" ? "SHADOW" : state.activeState.toUpperCase();
+      hctx.fillText(lbl, cx, cy + 4);
     }
-    t += fast ? 0.045 : 0.022;
+    t += fast ? 0.048 : 0.022;
     requestAnimationFrame(drawHero);
   }
 
@@ -789,10 +960,22 @@
     try {
       const init = JSON.parse(ShadowAndroid.getInitStateJson());
       applyMode(init.mode || "matrix");
-      state.voiceLang = init.voice_lang || "hi-IN";
-      state.autoSpeak = Boolean(init.auto_speak);
+      state.voiceLang = init.voice_lang || "auto";
+      state.autoSpeak = init.auto_speak !== false;
+      state.voiceName = init.voice_name || "";
+      state.speechRate = typeof init.speech_rate === "number" ? init.speech_rate : 0.95;
+      state.speechPitch = typeof init.speech_pitch === "number" ? init.speech_pitch : 1.0;
       $("set-lang").value = state.voiceLang;
+      $("set-rate").value = String(state.speechRate);
+      $("val-rate").textContent = state.speechRate.toFixed(2) + "x";
+      $("set-pitch").value = String(state.speechPitch);
+      $("val-pitch").textContent = state.speechPitch.toFixed(2);
       updateTtsBtn();
+      populateVoices();
+      if (init.tts_error) {
+        $("tts-status-note").style.color = "var(--danger)";
+        $("tts-status-note").textContent = init.tts_error;
+      }
       $("set-ai-provider").value = init.ai_provider || "own";
       $("set-ai-model").value = init.ai_model || "";
       $("set-ai-base").value = init.ai_base_url || "";
@@ -804,8 +987,12 @@
     } catch {}
   } else {
     applyMode(localStorage.getItem("shadow_ui_mode") || "matrix");
+    updateTtsBtn();
+    const note = $("tts-status-note");
+    if (note) note.textContent = "Native Android TTS engine runs inside the APK.";
     refreshStats();
   }
+  setVoiceState("idle");
   welcomeBubble();
   drawHero();
   setInterval(refreshStats, 10000);

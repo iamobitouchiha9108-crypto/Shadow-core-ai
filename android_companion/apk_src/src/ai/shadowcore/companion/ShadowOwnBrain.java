@@ -27,8 +27,8 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * SHADOW-CORE-AI v3.6.0 Native Brain + Real Device Telemetry + Persistent Tasks/Memory/Chat.
- * Zero hardcoded secrets or passwords.
+ * SHADOW-CORE-AI v3.7.0 Native Brain + Real Device Telemetry + Persistent Tasks/Memory/Chat.
+ * Warm, concise, voice-friendly replies. Zero hardcoded secrets or passwords.
  */
 public class ShadowOwnBrain {
     private static final String PREF_MEM = "shadow_own_memory";
@@ -95,77 +95,91 @@ public class ShadowOwnBrain {
             if (low.equals("clear") || low.equals("cls")) {
                 return out.put("ok", true).put("action", "clear").put("output", "");
             }
-            if (low.equals("help")) {
-                return out.put("ok", true).put("output",
-                    "**SHADOW-CORE-AI v3.6.0 Commands**\n" +
-                    "• `briefing` — Live system, battery, RAM & task report\n" +
-                    "• `status` — Full Android hardware & network stats\n" +
-                    "• `task add <title>` / `tasks` / `done <#>`\n" +
-                    "• `yaad rakh <fact>` / `memory` / `forget <#>`\n" +
-                    "• `plan <goal>` — Step-by-step execution roadmap\n" +
-                    "• `passgen [len]` · `uuid` · `sha256: <text>` · `b64enc/b64dec: <text>`\n" +
-                    "• Math: `125*48` · `sqrt(144)` · `500 ka 18%` · `10 km to miles` · `10 gb to mb`\n" +
-                    "• `code python` / `code html` / `code sql` · `clear`");
+            if (low.equals("help") || low.equals("commands")) {
+                return out.put("ok", true).put("source", "shadow").put("output",
+                    "Main ye sab kar sakta hoon:\n" +
+                    "• `briefing` ya `status` — Battery, RAM, storage aur tasks\n" +
+                    "• `task add <kaam>` / `tasks` / `done <#>`\n" +
+                    "• `yaad rakh <baat>` / `memory` / `forget <#>`\n" +
+                    "• `plan <goal>` — Step-by-step plan\n" +
+                    "• `passgen`, `uuid`, `sha256: text`, `b64enc: text`\n" +
+                    "• Math: `500 ka 18%`, `10 km to miles`, `10 gb to mb`, `sqrt(144)`\n" +
+                    "• Voice: `hindi me bolo`, `english me bolo`, `urdu me bolo`, `stop`");
+            }
+
+            // Direct voice controls
+            if (low.matches("^(stop|stop\\s+speaking|chup|chup\\s+ho\\s+jao|quiet|ruk\\s+jao|band\\s+karo|shut\\s+up)[!.?]*$")) {
+                return out.put("ok", true).put("action", "stop_speak").put("source", "voice").put("output", isHi ? "Theek hai, ruk gaya." : "Okay, stopped speaking.");
+            }
+            if (low.contains("hindi me bolo") || low.contains("hindi mein bolo") || low.contains("speak in hindi") || low.equals("hindi")) {
+                return out.put("ok", true).put("action", "set_lang").put("lang", "hi-IN").put("source", "voice").put("output", "ठीक है, अब मैं हिंदी में बात करूँगा। बताइए क्या मदद करूँ?");
+            }
+            if (low.contains("urdu me bolo") || low.contains("urdu mein bolo") || low.contains("speak in urdu") || low.equals("urdu")) {
+                return out.put("ok", true).put("action", "set_lang").put("lang", "ur-PK").put("source", "voice").put("output", "ٹھیک ہے، اب میں اردو میں بات کروں گا۔");
+            }
+            if (low.contains("english me bolo") || low.contains("english mein bolo") || low.contains("speak in english") || low.contains("hinglish me bolo") || low.equals("english") || low.equals("hinglish")) {
+                return out.put("ok", true).put("action", "set_lang").put("lang", "auto").put("source", "voice").put("output", "Sure! Ab main clear English aur Hinglish mein baat karunga.");
             }
 
             // Cyber-defense safety guard
             if (low.matches(".*\\b(hack|hacking|exploit|crack\\s+password|ddos|phishing|malware|ransomware|bypass\\s+security|steal\\s+password|hack\\s+device|hack\\s+whatsapp|hack\\s+instagram)\\b.*")) {
-                return out.put("ok", true).put("source", "cyber_defense").put("output", isHi
-                    ? "Unauthorized hacking ya security bypass main nahi karunga.\nApne device ki security check karne ke liye `briefing`, `status`, ya `passgen` chalao."
-                    : "I can't help hack, exploit, or bypass security.\nFor safe defensive checks on your own device, try `briefing`, `status`, or `passgen`.");
+                return out.put("ok", true).put("source", "defense").put("output", isHi
+                    ? "Unauthorized hacking ya kisi ka security bypass main nahi kar sakta. Apne device ki safety check karne ke liye `briefing`, `status`, ya `passgen` bol sakte ho."
+                    : "I can't help hack, exploit, or bypass security. For safe checks on your own device, try `briefing`, `status`, or `passgen`.");
             }
 
-            if (low.equals("briefing") || low.equals("daily briefing") || low.equals("report")) {
+            if (low.equals("briefing") || low.equals("daily briefing") || low.equals("report") || low.contains("sab theek hai") || low.contains("phone kaisa hai") || low.contains("system check")) {
                 return out.put("ok", true).put("source", "briefing").put("output", buildBriefing());
             }
-            if (low.equals("date") || low.equals("time") || low.contains("samay") || low.contains("waqt")) {
-                String now = new SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss z", Locale.getDefault()).format(new Date());
-                return out.put("ok", true).put("source", "clock").put("output", "Device time: **" + now + "**");
+            if (low.equals("date") || low.equals("time") || low.contains("samay") || low.contains("waqt") || low.contains("time kya") || low.contains("date kya")) {
+                String now = new SimpleDateFormat("EEE, dd MMM yyyy, hh:mm a", Locale.getDefault()).format(new Date());
+                return out.put("ok", true).put("source", "clock").put("output", isHi ? "Abhi time hai " + now + "." : "It is " + now + ".");
             }
-            if (low.equals("battery") || low.contains("charge kitna")) {
+            if (low.equals("battery") || low.contains("charge kitna") || low.contains("battery kitni")) {
                 return out.put("ok", true).put("source", "battery").put("output", getBatterySummary());
             }
             if (low.equals("status") || low.equals("devices") || low.equals("diagnostics")) {
                 JSONObject st = getDeviceStats();
                 return out.put("ok", true).put("source", "telemetry").put("output",
-                    "**SHADOW-CORE-AI v3.6.0 — System Status**\n" +
-                    "• Device: " + st.optString("model") + " (Android " + st.optString("android_ver") + ")\n" +
-                    "• Battery: " + st.optInt("battery_pct") + "% (" + (st.optBoolean("charging") ? "charging" : "discharging") + ")\n" +
-                    "• RAM used: " + st.optInt("ram_used_pct") + "% (" + st.optString("ram_free_gb") + " GB free)\n" +
-                    "• Storage free: " + st.optString("storage_free_gb") + " GB\n" +
-                    "• Network: " + st.optString("network") + "\n" +
-                    "• Memories: " + st.optInt("memories_count") + " · Open Tasks: " + st.optInt("open_tasks_count"));
+                    "Phone " + st.optString("model") + " healthy hai.\n" +
+                    "Battery " + st.optInt("battery_pct") + "% (" + (st.optBoolean("charging") ? "charging" : "not charging") + "). " +
+                    "RAM used " + st.optInt("ram_used_pct") + "% (" + st.optString("ram_free_gb") + " GB free). " +
+                    "Storage free " + st.optString("storage_free_gb") + " GB. " +
+                    "Network: " + st.optString("network") + ". " +
+                    "Open tasks: " + st.optInt("open_tasks_count") + ", memories: " + st.optInt("memories_count") + ".");
             }
 
             // Tasks
-            if (low.equals("tasks") || low.equals("todo") || low.equals("reminders")) {
+            if (low.equals("tasks") || low.equals("todo") || low.equals("reminders") || low.contains("mere task")) {
                 return out.put("ok", true).put("source", "tasks").put("output", formatTasks());
             }
             Matcher tm = Pattern.compile("^(?:task\\s+add|add\\s+task|todo|remind\\s+me(?:\\s+to)?)\\s*[:\\-]?\\s*(.+)$", Pattern.CASE_INSENSITIVE).matcher(text);
             if (tm.matches()) {
                 String title = tm.group(1).trim();
                 addTaskApi(title, title.toLowerCase(Locale.ROOT).contains("urgent") ? "urgent" : "normal");
-                return out.put("ok", true).put("source", "tasks").put("output", "Task saved: **" + title + "** (check Tasks tab!)");
+                return out.put("ok", true).put("source", "tasks").put("output", isHi
+                    ? "Okay, task add kar diya: " + title + "."
+                    : "Got it, task added: " + title + ".");
             }
             Matcher dm = Pattern.compile("^(?:done|task\\s+done|complete)\\s+#?(\\d+)$", Pattern.CASE_INSENSITIVE).matcher(low);
             if (dm.matches()) {
                 int idx = Integer.parseInt(dm.group(1)) - 1;
                 boolean ok = toggleTaskByIndex(idx, true);
-                return out.put("ok", ok).put("source", "tasks").put("output", ok ? "Task #" + (idx + 1) + " marked DONE." : "Task not found.");
+                return out.put("ok", ok).put("source", "tasks").put("output", ok ? "Task number " + (idx + 1) + " done mark kar diya!" : "Task nahi mila.");
             }
 
             // Memory
-            if (low.equals("memory") || low.equals("memories")) {
+            if (low.equals("memory") || low.equals("memories") || low.contains("kya yaad hai")) {
                 JSONArray arr = getArray(KEY_ITEMS);
-                if (arr.length() == 0) return out.put("ok", true).put("output", "No saved memories yet. Try: `yaad rakh <baat>`");
-                StringBuilder sb = new StringBuilder("**Saved Memories (" + arr.length() + ")**\n");
+                if (arr.length() == 0) return out.put("ok", true).put("output", isHi ? "Abhi kuch saved nahi hai. Mujhe kuch sikhana ho to bolo: yaad rakh..." : "Nothing saved in memory yet. Say: remember...");
+                StringBuilder sb = new StringBuilder("Mujhe ye yaad hai (" + arr.length() + "):\n");
                 for (int i = 0; i < arr.length(); i++) sb.append("• #").append(i + 1).append(" ").append(arr.optString(i)).append("\n");
                 return out.put("ok", true).put("source", "memory").put("output", sb.toString().trim());
             }
             if (low.startsWith("forget ")) {
                 int idx = Integer.parseInt(text.substring(7).trim()) - 1;
                 return deleteItem(KEY_ITEMS, idx)
-                    ? out.put("ok", true).put("output", "Memory #" + (idx + 1) + " deleted.")
+                    ? out.put("ok", true).put("output", "Memory number " + (idx + 1) + " delete kar di.")
                     : out.put("ok", false).put("error", "Invalid memory number.");
             }
             Matcher lm = Pattern.compile("^(?:yaad\\s+rakh(?:na|o)?|remember(?:\\s+that)?|seekh\\s+lo|learn|note\\s+kar(?:o|lo)?)\\s*[:\\-]?\\s*(.+)$", Pattern.CASE_INSENSITIVE).matcher(text);
@@ -173,79 +187,116 @@ public class ShadowOwnBrain {
                 String fact = lm.group(1).trim();
                 if (fact.length() >= 3) {
                     appendItem(KEY_ITEMS, fact);
-                    return out.put("ok", true).put("source", "learned").put("output", "Saved to memory: \"" + fact + "\"");
+                    return out.put("ok", true).put("source", "memory").put("output", isHi ? "Theek hai, yaad rakh liya: " + fact : "Got it, I'll remember: " + fact);
                 }
             }
 
             // Utilities & Math Pro
             String util = tryUtilities(text, low);
-            if (util != null) return out.put("ok", true).put("source", "utility").put("output", util);
+            if (util != null) return out.put("ok", true).put("source", "tool").put("output", util);
 
             // Planner & codegen
             Matcher pm = Pattern.compile("^(?:plan|roadmap|checklist)\\s*[:\\-]?\\s*(.+)$", Pattern.CASE_INSENSITIVE).matcher(text);
             if (pm.matches()) {
                 String g = pm.group(1).trim();
                 return out.put("ok", true).put("source", "planner").put("output",
-                    "**Execution Plan: " + g + "**\n" +
-                    "1. Exact scope aur goal define karo\n" +
-                    "2. Required tools/files list karo\n" +
-                    "3. Smallest working version pehle build karo\n" +
-                    "4. Test & security verify karo\n" +
-                    "5. Backup lo aur deploy/share karo");
+                    g + " ka simple plan:\n" +
+                    "1. Goal clear karo.\n" +
+                    "2. Zaroori tools aur files ready karo.\n" +
+                    "3. Chhota working version pehle banao.\n" +
+                    "4. Test aur safety check karo.\n" +
+                    "5. Backup lo aur complete karo.");
             }
             if (low.startsWith("code ")) {
                 String topic = low.substring(5).trim();
-                if (topic.contains("html")) return out.put("ok", true).put("output", "`<button style=\"background:#063;color:#0f8;padding:10px 18px;border:1px solid #0f8;border-radius:8px\">RUN</button>`");
-                if (topic.contains("sql")) return out.put("ok", true).put("output", "`CREATE TABLE notes (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, body TEXT);`");
-                if (topic.contains("python") || topic.contains("api")) return out.put("ok", true).put("output", "`from http.server import HTTPServer, BaseHTTPRequestHandler\nclass H(BaseHTTPRequestHandler):\n  def do_GET(s): s.send_response(200); s.end_headers(); s.wfile.write(b'OK')\nHTTPServer(('127.0.0.1',8080),H).serve_forever()`");
-                return out.put("ok", true).put("output", "Templates: `code python` | `code html` | `code sql`");
+                if (topic.contains("html")) return out.put("ok", true).put("output", "HTML button code ready hai:\n`<button style=\"background:#063;color:#0f8;padding:10px 18px;border:1px solid #0f8;border-radius:8px\">RUN</button>`");
+                if (topic.contains("sql")) return out.put("ok", true).put("output", "SQL table code ready hai:\n`CREATE TABLE notes (id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, body TEXT);`");
+                if (topic.contains("python") || topic.contains("api")) return out.put("ok", true).put("output", "Python server code ready hai:\n`from http.server import HTTPServer, BaseHTTPRequestHandler\nclass H(BaseHTTPRequestHandler):\n  def do_GET(s): s.send_response(200); s.end_headers(); s.wfile.write(b'OK')\nHTTPServer(('127.0.0.1',8080),H).serve_forever()`");
+                return out.put("ok", true).put("output", "Try: code python, code html, or code sql.");
             }
 
-            // Dialogue
-            if (low.matches("^(hi|hello|hey|yo|hii+|salam|namaste|namaskar|assalam\\s*alaikum)(\\s+(shadow|jarvis|ai|bhai|boss|sir))?[!.?]*$")) {
-                return out.put("ok", true).put("source", "own_ai").put("output", isHi
-                    ? "At your service, Boss! SHADOW v3.6.0 online hai. Batao kya baat karni hai ya `briefing` / `tasks` dekho."
-                    : "At your service. SHADOW v3.6.0 is online — try `briefing`, `tasks`, `plan <goal>`, or ask anything.");
+            // Natural Everyday Conversation
+            if (low.matches("^(hi|hello|hey|yo|hii+|salam|namaste|namaskar|assalam\\s*alaikum)(\\s+(shadow|jarvis|ai|bhai|boss|sir|dost))?[!.?]*$")) {
+                return out.put("ok", true).put("source", "shadow").put("output", isHi
+                    ? "Hello! Haan bolo, main sun raha hoon. Kya baat karni hai?"
+                    : "Hi! I am Shadow, listening and ready. How can I help?");
             }
-            if (low.contains("kaise ho") || low.contains("how are you") || low.contains("kya haal")) {
-                return out.put("ok", true).put("source", "own_ai").put("output", isHi ? "All systems green, Boss! Batao aaj kya mission hai?" : "All systems green and standing by. What's the mission?");
+            if (low.contains("sun rahe ho") || low.contains("awaz aa rahi") || low.contains("can you hear me") || low.contains("mic test") || low.contains("hello testing") || low.contains("bolo na") || low.contains("baat karo")) {
+                return out.put("ok", true).put("source", "shadow").put("output", isHi
+                    ? "Haan, bilkul! Meri awaz saaf aa rahi hai? Batao kya baat karni hai."
+                    : "Yes, I can hear you! Can you hear my voice clearly? Go ahead and talk.");
             }
-            if (low.contains("who are you") || low.contains("tum kaun") || low.contains("tera naam") || low.contains("jarvis") || low.contains("ultron")) {
-                return out.put("ok", true).put("source", "own_ai").put("output", isHi
-                    ? "Main **SHADOW-CORE-AI v3.6.0** hoon — tumhara Jarvis-style Android AI command center: built-in brain, tasks, memory, utilities, voice, TTS & optional Gemini/ChatGPT cloud mode."
-                    : "I'm **SHADOW-CORE-AI v3.6.0** — your Jarvis-style Android AI command center with built-in brain, tasks, memory, tools, voice & optional Gemini/ChatGPT cloud AI.");
+            if (low.contains("kaise ho") || low.contains("how are you") || low.contains("kya haal") || low.contains("kya chal raha")) {
+                return out.put("ok", true).put("source", "shadow").put("output", isHi
+                    ? "Main bilkul badhiya hoon! Tum sunao, aaj kya plan hai?"
+                    : "I am doing great and ready to help. How are you doing today?");
             }
-            if (low.contains("shukriya") || low.contains("thank")) return out.put("ok", true).put("output", isHi ? "Always here, Boss!" : "Always at your service.");
-            if (low.contains("good morning")) return out.put("ok", true).put("output", buildBriefing());
-            if (low.contains("good night")) return out.put("ok", true).put("output", "Good night! Systems standing by.");
+            if (low.contains("who are you") || low.contains("tum kaun") || low.contains("tera naam") || low.contains("naam kya") || low.contains("your name") || low.contains("jarvis") || low.contains("ultron")) {
+                return out.put("ok", true).put("source", "shadow").put("output", isHi
+                    ? "Main Shadow hoon, tumhara personal AI assistant. Mujhse voice ya chat me seedha baat karo."
+                    : "I am Shadow, your personal AI assistant. You can talk to me by voice or chat anytime.");
+            }
+            if (low.contains("kya kar sakte ho") || low.contains("what can you do") || low.equals("features")) {
+                return out.put("ok", true).put("source", "shadow").put("output", isHi
+                    ? "Main tumse baat kar sakta hoon, phone ka battery aur RAM status bata sakta hoon, tasks aur memories save kar sakta hoon, calculation aur password tools chala sakta hoon. Settings me apni Gemini ya OpenAI key lagane se main kisi bhi sawal ka full AI jawab dunga."
+                    : "I can chat with you, check battery, RAM and storage, manage tasks and memories, run math and security tools, and answer anything with your optional Gemini or OpenAI key in Settings.");
+            }
+            if (low.contains("kaun banaya") || low.contains("who made you") || low.contains("who created you")) {
+                return out.put("ok", true).put("source", "shadow").put("output", isHi
+                    ? "Mujhe ek self-hosted personal assistant ke roop me banaya gaya hai, jisse tumhara data aur control hamesha tumhare phone par rahe."
+                    : "I was built as a self-hosted personal assistant so your data and control stay with you.");
+            }
+            if (low.matches("^(bhai|dost|bro|yaar)[!.?]*$")) {
+                return out.put("ok", true).put("source", "shadow").put("output", isHi ? "Haan bhai, bolo! Kya kaam hai?" : "Hey! Tell me what you need.");
+            }
+            if (low.contains("shukriya") || low.contains("thank") || low.contains("thanks")) {
+                return out.put("ok", true).put("source", "shadow").put("output", isHi ? "Koi baat nahi! Hamesha ready hoon." : "You're welcome! Anytime.");
+            }
+            if (low.contains("good morning")) return out.put("ok", true).put("source", "briefing").put("output", "Good morning! " + buildBriefing());
+            if (low.contains("good afternoon")) return out.put("ok", true).put("source", "shadow").put("output", isHi ? "Good afternoon! Kaise chal raha hai din?" : "Good afternoon! How is your day going?");
+            if (low.contains("good evening")) return out.put("ok", true).put("source", "shadow").put("output", isHi ? "Good evening! Batao aaj ka din kaisa raha?" : "Good evening! How was your day?");
+            if (low.contains("good night") || low.contains("so raha") || low.contains("so jata")) {
+                return out.put("ok", true).put("source", "shadow").put("output", isHi ? "Good night! Aaram se so jao, kal milte hain." : "Good night! Rest well.");
+            }
+            if (low.contains("bore ho raha") || low.contains("bored")) {
+                return out.put("ok", true).put("source", "shadow").put("output", isHi ? "Chalo koi joke sunau, ya naya project plan karein? Bolo 'joke'!" : "Want to hear a joke or plan a quick project? Just say joke!");
+            }
+            if (low.contains("thak gaya") || low.contains("tired")) {
+                return out.put("ok", true).put("source", "shadow").put("output", isHi ? "Thoda paani piyo aur 10 minute rest kar lo. Kaam baad me bhi ho jayega." : "Drink some water and take a short break. You earned it.");
+            }
             if (low.contains("joke") || low.contains("hasao")) {
-                return out.put("ok", true).put("output", isHi
-                    ? "Coder dukaan par gaya: '1 litre doodh dena, agar ande mile to 10 le aana.' Woh 10 litre doodh le aaya!"
-                    : "Programmer at store: 'Get milk, and if they have eggs, get a dozen.' Came back with 12 cartons of milk.");
+                return out.put("ok", true).put("source", "shadow").put("output", isHi
+                    ? "Ek coder dukaan par gaya. Wife ne kaha 1 litre doodh lana, agar ande mile to 10 le aana. Coder 10 litre doodh le aaya!"
+                    : "A programmer's wife says: buy a carton of milk, and if they have eggs, get six. He came back with six cartons of milk!");
             }
             if (low.contains("motivat") || low.contains("himmat") || low.contains("inspire")) {
-                return out.put("ok", true).put("output", isHi ? "Discipline hi real superpower hai. Aaj ek solid kaam poora karo!" : "Discipline beats intensity. Finish one high-impact task today.");
+                return out.put("ok", true).put("source", "shadow").put("output", isHi ? "Chhota step bhi daily lene se bada result aata hai. Bas aaj ka ek kaam poora karo!" : "Small daily progress builds big results. Focus on finishing one important thing today.");
+            }
+            if (low.contains("fact") || low.contains("ek baat batao") || low.contains("kuch naya batao")) {
+                return out.put("ok", true).put("source", "shadow").put("output", isHi
+                    ? "Interesting fact: Aaj ka normal smartphone NASA ke Apollo 11 moon computer se lakho guna zyada powerful hai!"
+                    : "Fun fact: Your smartphone is millions of times more powerful than the computer that landed Apollo 11 on the Moon.");
             }
             if (low.contains("whatsapp") || low.contains("instagram") || low.contains("sms")) {
-                return out.put("ok", true).put("output", isHi
-                    ? "Honest status: Bina official API permission ke message send nahi hoga. Ready template ke liye likho: `client reply draft`."
-                    : "Honest status: No message sent without official API. Type `client reply draft` for a polite template.");
+                return out.put("ok", true).put("source", "shadow").put("output", isHi
+                    ? "Honest update: Bina official permission ke main message nahi bhej sakta. Reply draft chahiye to likho client reply draft."
+                    : "I can't send messages without official API permission. Ask for client reply draft if you want a polite message.");
             }
             if (low.contains("weather") || low.contains("mausam") || low.contains("stock price") || low.contains("bitcoin") || low.contains("news today") || low.contains("score")) {
-                return out.put("ok", true).put("output", isHi
-                    ? "Ye live internet data hai — offline mode me guess nahi karunga."
-                    : "That needs live internet data. I won't guess live values offline.");
+                return out.put("ok", true).put("source", "shadow").put("output", isHi
+                    ? "Ye live internet info hai, offline me main galat guess nahi karunga."
+                    : "That needs live internet data, and I won't guess live info offline.");
             }
 
             // Memory + KB retrieval
             String memHit = searchMemories(low);
-            if (memHit != null) return out.put("ok", true).put("source", "memory").put("output", "Saved memory: **" + memHit + "**");
+            if (memHit != null) return out.put("ok", true).put("source", "memory").put("output", isHi ? "Mujhe yaad hai: " + memHit : "From memory: " + memHit);
             String kbHit = searchKb(low, isHi);
-            if (kbHit != null) return out.put("ok", true).put("source", "kb").put("output", kbHit);
+            if (kbHit != null) return out.put("ok", true).put("source", "shadow").put("output", kbHit);
 
-            return out.put("ok", true).put("needs_cloud", true).put("source", "own_ai").put("output", isHi
-                ? "Offline knowledge me iska exact jawab nahi hai.\n• Sikhao: `seekh lo <jawab>`\n• Full AI chat ke liye **Settings → Cloud AI** me apni free **Gemini** ya **OpenAI** API key lagao!"
-                : "No verified offline answer saved yet.\n• Teach me: `learn: <answer>`\n• For full open-ended AI chat, add a free **Gemini** or **OpenAI** key in **Settings → Cloud AI**.");
+            return out.put("ok", true).put("needs_cloud", true).put("source", "shadow").put("output", isHi
+                ? "Abhi mere offline brain me iska exact jawab nahi hai. Settings me apni free Gemini ya OpenAI key daal doge to main kisi bhi sawal ka smart jawab de sakunga, ya yaad rakh likh kar mujhe sikha do."
+                : "I don't have an exact offline answer for that yet. Add your own Gemini or OpenAI key in Settings for full AI answers, or teach me with remember.");
         } catch (Exception e) {
             try { return out.put("ok", false).put("error", e.getMessage()); } catch (Exception ignored) { return out; }
         }
@@ -309,18 +360,20 @@ public class ShadowOwnBrain {
 
     public String getBatterySummary() {
         JSONObject s = getDeviceStats();
-        return "Battery: **" + s.optInt("battery_pct", -1) + "%** (" + (s.optBoolean("charging") ? "charging" : "discharging") + ")";
+        return "Battery abhi " + s.optInt("battery_pct", -1) + "% hai, " + (s.optBoolean("charging") ? "aur charging chal rahi hai." : "charging par nahi hai.");
     }
 
     public String buildBriefing() {
         JSONObject s = getDeviceStats();
-        String now = new SimpleDateFormat("EEE, dd MMM · HH:mm", Locale.getDefault()).format(new Date());
-        return "**SHADOW EXECUTIVE BRIEFING** (" + now + ")\n" +
-            "• Device: " + s.optString("model") + " (Android " + s.optString("android_ver") + ")\n" +
-            "• Battery: " + s.optInt("battery_pct") + "% · RAM: " + s.optInt("ram_used_pct") + "% · Free: " + s.optString("storage_free_gb") + " GB\n" +
-            "• Network: " + s.optString("network") + "\n" +
-            "• Memories: " + s.optInt("memories_count") + " · Open Tasks: " + s.optInt("open_tasks_count") + "\n" +
-            "• Tip: Enable local PIN Lock in **Settings** to keep your app protected.";
+        String now = new SimpleDateFormat("EEE, dd MMM, hh:mm a", Locale.getDefault()).format(new Date());
+        int openTasks = s.optInt("open_tasks_count");
+        return "Shadow briefing (" + now + ").\n" +
+            "Phone " + s.optString("model") + " ready hai. " +
+            "Battery " + s.optInt("battery_pct") + "%, " +
+            "RAM " + s.optInt("ram_used_pct") + "% used, " +
+            "aur " + s.optString("storage_free_gb") + " GB storage free hai. " +
+            "Network: " + s.optString("network") + ". " +
+            (openTasks == 0 ? "Abhi koi pending task nahi hai." : "Tumhare " + openTasks + " open tasks hain.");
     }
 
     // ---- JSON APIs for Multi-Tab App UI ----
