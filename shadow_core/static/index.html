@@ -10,7 +10,7 @@
   <meta name="theme-color" content="#020608">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
-<body class="ui-dual">
+<body class="ui-matrix">
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
   <!-- Top Command Header -->
@@ -21,15 +21,14 @@
         <span class="brand-dot" id="system-led"></span>
         <div>
           <h1 class="brand-title">SHADOW-CORE-AI</h1>
-          <div class="brand-sub" id="brand-meta">v3.2.0 · initializing...</div>
+          <div class="brand-sub" id="brand-meta">v3.4.0 · initializing...</div>
         </div>
       </div>
     </div>
 
     <div class="mode-switcher" role="group" aria-label="Interface Mode">
-      <button class="mode-btn" data-ui-mode="matrix" id="mode-matrix">MATRIX TERMINAL</button>
+      <button class="mode-btn active" data-ui-mode="matrix" id="mode-matrix">MATRIX TERMINAL</button>
       <button class="mode-btn" data-ui-mode="hud" id="mode-hud">BLUE HUD</button>
-      <button class="mode-btn active" data-ui-mode="dual" id="mode-dual">DUAL SCREEN</button>
     </div>
 
     <div class="topbar-right">
@@ -41,7 +40,7 @@
   <div class="app-shell">
     <!-- Navigation Sidebar -->
     <nav class="sidebar" id="sidebar" aria-label="Main Navigation">
-      <button class="nav-item active" data-view="deck">◈ Command Deck</button>
+      <button class="nav-item active" data-view="deck">❯_ Terminal Deck</button>
       <button class="nav-item" data-view="chat">◉ AI Chat</button>
       <button class="nav-item" data-view="voice">◎ Voice Assistant</button>
       <button class="nav-item" data-view="comms">✉ Communications <span class="badge" id="nav-draft-badge" hidden>0</span></button>
@@ -51,11 +50,10 @@
       <button class="nav-item" data-view="security">⛨ Cyber Defense</button>
       <button class="nav-item" data-view="errors">⚠ Errors & Repair <span class="badge warn" id="nav-err-badge" hidden>0</span></button>
       <button class="nav-item" data-view="owner">⚙ Owner Control</button>
-      <button class="nav-item" data-view="terminal">❯_ Terminal</button>
 
       <div class="sidebar-footer">
         <div class="mini-stat"><span>MODE</span><strong id="sidebar-mode">LOCAL</strong></div>
-        <div class="mini-stat"><span>AI</span><strong id="sidebar-ai">offline</strong></div>
+        <div class="mini-stat"><span>AI</span><strong id="sidebar-ai">shadow_own</strong></div>
         <div class="mini-stat"><span>PROMPT</span><strong id="sidebar-mp">checking</strong></div>
       </div>
     </nav>
@@ -63,7 +61,7 @@
     <!-- Main Workspace -->
     <main class="workspace" id="workspace">
 
-      <!-- ============== 1. COMMAND DECK (MATRIX / BLUE HUD / DUAL) ============== -->
+      <!-- ============== 1. SINGLE SELECTED TERMINAL DECK (MATRIX OR BLUE HUD) ============== -->
       <section class="view active" id="view-deck">
         <div class="deck-grid" id="deck-grid">
           <!-- MATRIX TERMINAL PANEL -->
@@ -72,7 +70,7 @@
             <div class="panel-chrome matrix-chrome">
               <div class="panel-title-row">
                 <span class="led green"></span>
-                <h2>MATRIX TERMINAL // LIVE NODE</h2>
+                <h2>MATRIX TERMINAL // SHADOW OWN ENGINE</h2>
                 <span class="mono-tag" id="mx-uptime">UP 0s</span>
               </div>
 
@@ -80,7 +78,7 @@
                 <div class="mx-box globe-box">
                   <div class="mx-label">DIGITAL GLOBE // LOCAL TOPOLOGY</div>
                   <canvas id="matrix-globe-canvas" width="260" height="190"></canvas>
-                  <div class="mx-caption" id="mx-bind-label">127.0.0.1:8000 (LOOPBACK)</div>
+                  <div class="mx-caption" id="mx-bind-label">SHADOW OWN AI · ONLINE</div>
                 </div>
 
                 <div class="mx-box">
@@ -99,19 +97,22 @@
               </div>
 
               <div class="mx-box mx-term-box">
-                <div class="mx-label">TERMINAL OUTPUT &amp; COMMAND INPUT</div>
-                <pre class="term-out matrix-out" id="mx-term-out">SHADOW-CORE-AI Matrix Terminal ready. Type 'help' for safe commands.</pre>
+                <div class="mx-label">TERMINAL CHAT &amp; COMMANDS (BAAT KARO YA COMMAND CHALAO)</div>
+                <pre class="term-out matrix-out tall-deck-out" id="mx-term-out">SHADOW-CORE-AI v3.4.0 Own Engine ready.
+Seedha baat karo (e.g. "hi shadow", "kaise ho", "yaad rakh ...", "125*48") ya command chalao ("status", "help", "clear").</pre>
                 <div class="quick-chips">
+                  <button class="chip green-chip" data-term-cmd="hi shadow" data-target="mx">hi shadow</button>
                   <button class="chip green-chip" data-term-cmd="status" data-target="mx">status</button>
                   <button class="chip green-chip" data-term-cmd="security" data-target="mx">security</button>
-                  <button class="chip green-chip" data-term-cmd="devices" data-target="mx">devices</button>
                   <button class="chip green-chip" data-term-cmd="memory" data-target="mx">memory</button>
+                  <button class="chip green-chip" data-term-cmd="help" data-target="mx">help</button>
                   <button class="chip green-chip" data-term-cmd="clear" data-target="mx">clear</button>
                 </div>
                 <form class="term-form" id="mx-term-form">
                   <span class="prompt-glyph">$</span>
-                  <input type="text" id="mx-term-input" placeholder="command (help, status, ls)" autocomplete="off">
-                  <button type="submit" class="btn-matrix">RUN</button>
+                  <input type="text" id="mx-term-input" placeholder="Baat karo ya command likho (e.g. hi shadow / status)" autocomplete="off">
+                  <button type="button" class="btn-chip" id="btn-mx-mic" title="Voice input">🎤</button>
+                  <button type="submit" class="btn-matrix">SEND</button>
                 </form>
               </div>
             </div>
@@ -123,7 +124,7 @@
             <div class="panel-chrome hud-chrome">
               <div class="panel-title-row">
                 <span class="led cyan"></span>
-                <h2>BLUE HUD // CORE DIAGNOSTICS</h2>
+                <h2>BLUE HUD // SHADOW OWN TERMINAL</h2>
                 <span class="mono-tag cyan-tag" id="hud-status-tag">PROTECTED</span>
               </div>
 
@@ -148,13 +149,13 @@
                   <canvas id="blue-hud-canvas" width="280" height="280"></canvas>
                   <div class="hud-center-meta">
                     <div id="hud-core-state">CORE ONLINE</div>
-                    <small id="hud-ai-provider">local_assistant</small>
+                    <small id="hud-ai-provider">SHADOW Own Engine</small>
                   </div>
                   <div class="hud-actions">
-                    <button class="btn-hud" data-goto="chat">AI CHAT</button>
                     <button class="btn-hud" data-goto="voice">VOICE</button>
                     <button class="btn-hud" data-goto="comms">COMMS</button>
                     <button class="btn-hud" data-goto="security">AUDIT</button>
+                    <button class="btn-hud" data-goto="owner">OWNER</button>
                   </div>
                 </div>
 
@@ -172,6 +173,18 @@
                     <ul class="audit-mini" id="hud-audit"><li>No events yet.</li></ul>
                   </div>
                 </div>
+              </div>
+
+              <div class="hud-card hud-term-box">
+                <div class="hud-label">TERMINAL CHAT &amp; COMMANDS (BAAT KARO YA COMMAND CHALAO)</div>
+                <pre class="term-out hud-out" id="hud-term-out">SHADOW-CORE-AI v3.4.0 Own Engine ready.
+Seedha baat karo (e.g. "hi shadow", "kaise ho", "yaad rakh ...") ya command chalao ("status", "help", "clear").</pre>
+                <form class="term-form" id="hud-term-form">
+                  <span class="prompt-glyph cyan-glyph">&gt;</span>
+                  <input type="text" id="hud-term-input" placeholder="Baat karo ya command likho..." autocomplete="off">
+                  <button type="button" class="btn-chip" id="btn-hud-mic" title="Voice input">🎤</button>
+                  <button type="submit" class="btn-hud">SEND</button>
+                </form>
               </div>
             </div>
           </article>
@@ -202,7 +215,7 @@
             <div class="card-head">
               <div>
                 <h2 id="chat-title">SHADOW Multilingual AI Chat</h2>
-                <small id="chat-provider-banner">Provider: local_assistant · Strict truthfulness active</small>
+                <small id="chat-provider-banner">Provider: shadow_own (Built-in) · Strict truthfulness active</small>
               </div>
               <div class="row">
                 <label class="toggle-inline"><input type="checkbox" id="chat-auto-speak"> Speak replies</label>
@@ -608,10 +621,10 @@ def run(context):
             <form id="ai-config-form" class="form-grid">
               <label>Provider
                 <select id="ai-provider">
-                  <option value="local_assistant">Local Offline Assistant (Built-in)</option>
-                  <option value="ollama">Ollama (Local LLM Server)</option>
-                  <option value="openai_compatible">ChatGPT / OpenAI-Compatible API</option>
-                  <option value="gemini">Google Gemini API</option>
+                  <option value="shadow_own">SHADOW Own Engine (Built-in, Default)</option>
+                  <option value="openai_compatible">ChatGPT / OpenAI-Compatible API (Optional)</option>
+                  <option value="gemini">Google Gemini API (Optional)</option>
+                  <option value="ollama">Ollama (Optional External Local LLM)</option>
                 </select>
               </label>
               <label>Operating Mode

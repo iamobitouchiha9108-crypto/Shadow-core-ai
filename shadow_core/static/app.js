@@ -5,7 +5,7 @@
     csrf: "",
     authenticated: false,
     ownerConfigured: false,
-    uiMode: localStorage.getItem("shadow_ui_mode") || "dual",
+    uiMode: (["matrix", "hud"].includes(localStorage.getItem("shadow_ui_mode")) ? localStorage.getItem("shadow_ui_mode") : "matrix"),
     activeView: "deck",
     activeChatId: null,
     activeCommId: null,
@@ -65,9 +65,9 @@
     return data;
   }
 
-  // ---------- Interface Mode Switcher (Matrix / Blue HUD / Dual) ----------
+  // ---------- Single Persistent Terminal Switcher (MATRIX or BLUE HUD) ----------
   function setUiMode(mode, navigateToDeck = false) {
-    if (!["matrix", "hud", "dual"].includes(mode)) mode = "dual";
+    if (!["matrix", "hud"].includes(mode)) mode = "matrix";
     state.uiMode = mode;
     localStorage.setItem("shadow_ui_mode", mode);
     document.body.classList.remove("ui-matrix", "ui-hud", "ui-dual");
@@ -75,6 +75,9 @@
     document.querySelectorAll(".mode-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.uiMode === mode);
     });
+    if (state.authenticated && navigateToDeck) {
+      api("/api/settings", "POST", { default_ui_mode: mode }).catch(() => {});
+    }
     if (navigateToDeck && state.activeView !== "deck") {
       switchView("deck");
     }
@@ -382,9 +385,13 @@
     fill($("voice-lang"), "speech_locale", "en-IN");
   }
 
-  // ---------- Terminal ----------
-  async function runTermCmd(cmd, targetPrefix) {
-    const outEl = $(targetPrefix === "mx" ? "mx-term-out" : "full-term-out");
+  // ---------- Single Shared Terminal (Commands + Natural AI Chat) ----------
+  function _termOutputs() {
+    return ["mx-term-out", "hud-term-out", "full-term-out"].map((id) => $(id)).filter(Boolean);
+  }
+
+  async function runTermCmd(cmd) {
+    const outputs = _termOutputs();
     const trimmed = (cmd || "").trim();
     if (!trimmed) return;
     state.termHistory.unshift(trimmed);
@@ -392,14 +399,37 @@
     try {
       const res = await api("/api/terminal/exec", "POST", { command: trimmed });
       if (res.action === "clear") {
-        outEl.textContent = "";
+        outputs.forEach((el) => { el.textContent = ""; });
         return;
       }
-      const line = `\n$ ${trimmed}\n${res.ok ? res.output : "ERROR: " + res.error}\n`;
-      outEl.textContent += line;
-      outEl.scrollTop = outEl.scrollHeight;
+      const text = res.ok ? res.output : "ERROR: " + res.error;
+      const line = `\n$ ${trimmed}\n${text}\n`;
+      outputs.forEach((el) => {
+        el.textContent += line;
+        el.scrollTop = el.scrollHeight;
+      });
     } catch (e) {
-      outEl.textContent += `\n$ ${trimmed}\nERROR: ${e.message}\n`;
+      // Seamless standalone Android APK built-in engine fallback
+      if (window.ShadowAndroid && typeof window.ShadowAndroid.chatOrCommand === "function") {
+        try {
+          const raw = window.ShadowAndroid.chatOrCommand(trimmed);
+          const parsed = JSON.parse(raw);
+          if (parsed.action === "clear") {
+            outputs.forEach((el) => { el.textContent = ""; });
+            return;
+          }
+          const line = `\n$ ${trimmed}\n${parsed.output || parsed.error || ""}\n`;
+          outputs.forEach((el) => {
+            el.textContent += line;
+            el.scrollTop = el.scrollHeight;
+          });
+          return;
+        } catch {}
+      }
+      outputs.forEach((el) => {
+        el.textContent += `\n$ ${trimmed}\nERROR: ${e.message}\n`;
+        el.scrollTop = el.scrollHeight;
+      });
     }
   }
 
@@ -972,27 +1002,48 @@
     $("btn-nav-toggle").addEventListener("click", () => $("sidebar").classList.toggle("open"));
     $("btn-owner-badge").addEventListener("click", () => switchView("owner"));
 
-    // Terminals
-    [["mx-term-form", "mx-term-input", "mx"], ["full-term-form", "full-term-input", "full"]].forEach(([fId, iId, prefix]) => {
-      $(fId).addEventListener("submit", (e) => {
+    // Single shared terminal bound in both Matrix and Blue HUD modes
+    [["mx-term-form", "mx-term-input"], ["hud-term-form", "hud-term-input"], ["full-term-form", "full-term-input"]].forEach(([fId, iId]) => {
+      const formEl = $(fId);
+      const inputEl = $(iId);
+      if (!formEl || !inputEl) return;
+      formEl.addEventListener("submit", (e) => {
         e.preventDefault();
-        const val = $(iId).value;
-        $(iId).value = "";
-        runTermCmd(val, prefix);
+        const val = inputEl.value;
+        inputEl.value = "";
+        runTermCmd(val);
       });
-      $(iId).addEventListener("keydown", (e) => {
+      inputEl.addEventListener("keydown", (e) => {
         if (e.key === "ArrowUp" && state.termHistory.length) {
           e.preventDefault();
           state.termHistIdx = Math.min(state.termHistIdx + 1, state.termHistory.length - 1);
-          $(iId).value = state.termHistory[state.termHistIdx];
+          inputEl.value = state.termHistory[state.termHistIdx];
         } else if (e.key === "ArrowDown") {
           e.preventDefault();
           state.termHistIdx = Math.max(state.termHistIdx - 1, -1);
-          $(iId).value = state.termHistIdx >= 0 ? state.termHistory[state.termHistIdx] : "";
+          inputEl.value = state.termHistIdx >= 0 ? state.termHistory[state.termHistIdx] : "";
         }
       });
     });
-    document.querySelectorAll("[data-term-cmd]").forEach((c) => c.addEventListener("click", () => runTermCmd(c.dataset.termCmd, c.dataset.target)));
+    document.querySelectorAll("[data-term-cmd]").forEach((c) => c.addEventListener("click", () => runTermCmd(c.dataset.termCmd)));
+    [["btn-mx-mic", "mx-term-input"], ["btn-hud-mic", "hud-term-input"]].forEach(([btnId, inpId]) => {
+      $(btnId)?.addEventListener("click", () => {
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) { toast("Voice STT unavailable in this browser. Type directly in the terminal.", "info"); return; }
+        const rec = new SR();
+        rec.lang = $("voice-lang")?.value || "hi-IN";
+        rec.onresult = (ev) => {
+          const spoken = ev.results?.[0]?.[0]?.transcript || "";
+          if (spoken) {
+            $(inpId).value = spoken;
+            runTermCmd(spoken);
+          }
+        };
+        rec.onerror = (ev) => toast(`Mic error: ${ev.error}`, "error");
+        rec.start();
+        toast("Listening... speak now", "info");
+      });
+    });
 
     // Chat
     $("btn-new-chat").addEventListener("click", () => { state.activeChatId = null; renderChatMessages([]); });

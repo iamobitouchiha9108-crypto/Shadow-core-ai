@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Reproducible Android Companion APK builder (pure Android SDK build-tools — no heavy Gradle download needed)
-# Builds and signs dist/shadow-core-ai-v3.3.0-companion.apk
-# Note: generates a local signing keystore in shadow_data/android_keystore/ (gitignored, never committed!).
+# Reproducible Android APK builder (pure Android SDK build-tools)
+# Builds and signs dist/shadow-core-ai-v3.4.0-standalone.apk (and keeps legacy companion filename updated)
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -33,22 +32,23 @@ mkdir -p "$OUT_DIR/compiled_res" "$OUT_DIR/gen" "$OUT_DIR/classes" "$OUT_DIR/dex
 echo "[1/6] Compiling Android resources..."
 "$AAPT2" compile --dir "$SRC_DIR/res" -o "$OUT_DIR/compiled_res/res.zip"
 
-echo "[2/6] Linking APK skeleton and generating R.java..."
+echo "[2/6] Linking APK skeleton with bundled assets..."
 "$AAPT2" link \
   -I "$PLATFORM_JAR" \
   --manifest "$SRC_DIR/AndroidManifest.xml" \
+  -A "$SRC_DIR/assets" \
   --java "$OUT_DIR/gen" \
   -o "$OUT_DIR/base.apk" \
   "$OUT_DIR/compiled_res/res.zip" \
   --auto-add-overlay
 
-echo "[3/6] Compiling Java sources..."
+echo "[3/6] Compiling Java sources (MainActivity + ShadowOwnBrain)..."
+JAVA_FILES=$(find "$OUT_DIR/gen" "$SRC_DIR/src" -name '*.java')
 javac -source 8 -target 8 -Xlint:-options \
   -bootclasspath "$PLATFORM_JAR:$BUILD_TOOLS/core-lambda-stubs.jar" \
   -classpath "$PLATFORM_JAR" \
   -d "$OUT_DIR/classes" \
-  "$OUT_DIR/gen/ai/shadowcore/companion/R.java" \
-  "$SRC_DIR/src/ai/shadowcore/companion/MainActivity.java"
+  $JAVA_FILES
 
 echo "[4/6] Converting bytecode to DEX..."
 "$D8" --min-api 26 --lib "$PLATFORM_JAR" --output "$OUT_DIR/dex" $(find "$OUT_DIR/classes" -name '*.class')
@@ -61,7 +61,6 @@ zip -q -j -u "$OUT_DIR/unsigned.apk" "$OUT_DIR/dex/classes.dex"
 KEYSTORE="$KEY_DIR/shadow_local_release.jks"
 PASS="${SHADOW_KEYSTORE_PASS:-shadow_local_build_change_me}"
 if [ ! -f "$KEYSTORE" ]; then
-  echo "  Generating local signing keystore in $KEYSTORE (gitignored)..."
   keytool -genkeypair -v \
     -keystore "$KEYSTORE" \
     -alias shadow_companion \
@@ -70,7 +69,7 @@ if [ ! -f "$KEYSTORE" ]; then
     -dname "CN=SHADOW-CORE-AI Local Build,O=SelfHosted,C=IN" >/dev/null 2>&1
 fi
 
-FINAL_APK="$DIST_DIR/shadow-core-ai-v3.3.0-companion.apk"
+FINAL_APK="$DIST_DIR/shadow-core-ai-v3.4.0-standalone.apk"
 echo "[6/6] Signing & verifying APK..."
 "$APKSIGNER" sign \
   --ks "$KEYSTORE" \
@@ -80,6 +79,7 @@ echo "[6/6] Signing & verifying APK..."
   --out "$FINAL_APK" \
   "$OUT_DIR/aligned.apk"
 
+rm -f "$FINAL_APK.idsig"
 "$APKSIGNER" verify --verbose "$FINAL_APK" | head -n 12
 ls -lh "$FINAL_APK"
-echo "APK successfully built & verified: $FINAL_APK"
+echo "Standalone APK built & verified: $FINAL_APK"

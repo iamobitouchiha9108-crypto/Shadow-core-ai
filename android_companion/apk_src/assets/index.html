@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>SHADOW-CORE-AI v3.4.0</title>
+<style>
+  :root {
+    --mx-bg: #020604;
+    --mx-green: #00ff88;
+    --mx-dim: #145e39;
+    --hud-bg: #020916;
+    --hud-cyan: #00e5ff;
+    --hud-blue: #1e90ff;
+    --mono: ui-monospace, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; font: 13px/1.4 system-ui, -apple-system, sans-serif; color: #e8fff5; background: var(--mx-bg); }
+  body.mode-hud { background: radial-gradient(circle at 50% 35%, #07224a 0%, var(--hud-bg) 72%); }
+
+  #bg-canvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; opacity: 0.24; pointer-events: none; }
+  body.mode-hud #bg-canvas { opacity: 0.08; }
+
+  .app { position: relative; z-index: 2; display: flex; flex-direction: column; height: 100%; }
+
+  /* Top single-terminal switcher */
+  .bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    padding: 8px 10px; background: rgba(2, 10, 14, 0.92);
+    border-bottom: 1px solid #155c38;
+  }
+  body.mode-hud .bar { border-bottom-color: #145a96; }
+  .brand { font: 700 13px var(--mono); letter-spacing: 1.5px; color: var(--mx-green); }
+  body.mode-hud .brand { color: var(--hud-cyan); }
+
+  .switch { display: inline-flex; background: #030b10; border: 1px solid #1a4a5e; border-radius: 999px; padding: 2px; }
+  .switch button {
+    border: 0; background: transparent; color: #7ca4b8; font: 700 10px var(--mono);
+    padding: 5px 10px; border-radius: 999px; letter-spacing: 0.6px;
+  }
+  .switch button.active[data-mode="matrix"] { background: #063d21; color: var(--mx-green); }
+  .switch button.active[data-mode="hud"] { background: #07325c; color: var(--hud-cyan); }
+
+  .mini-btn {
+    border: 1px solid #1f5c73; background: #061c29; color: #b7ebff;
+    border-radius: 8px; padding: 5px 8px; font: 700 11px var(--mono);
+  }
+  .mini-btn.on { border-color: var(--mx-green); color: var(--mx-green); }
+
+  /* Visual hero */
+  .visual {
+    display: flex; align-items: center; justify-content: space-around; gap: 8px;
+    padding: 10px 10px 6px; flex-shrink: 0;
+  }
+  #hero-canvas { width: 148px; height: 148px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex: 1; max-width: 240px; }
+  .stat {
+    background: rgba(3, 18, 12, 0.85); border: 1px solid var(--mx-dim);
+    border-radius: 8px; padding: 6px 8px;
+  }
+  body.mode-hud .stat { background: rgba(5, 22, 48, 0.84); border-color: #145a96; }
+  .stat span { display: block; font: 9px var(--mono); color: #67b991; }
+  body.mode-hud .stat span { color: #7dbde4; }
+  .stat strong { font: 700 12px var(--mono); color: var(--mx-green); }
+  body.mode-hud .stat strong { color: var(--hud-cyan); }
+
+  /* Single live terminal output */
+  .term-wrap {
+    flex: 1; margin: 0 10px; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column;
+    background: rgba(1, 9, 5, 0.9); border: 1px solid #156e41;
+  }
+  body.mode-hud .term-wrap { background: rgba(2, 10, 22, 0.9); border-color: #1665a8; }
+  .term-head {
+    padding: 5px 10px; font: 700 10px var(--mono); letter-spacing: 0.8px; color: var(--mx-green);
+    background: rgba(0, 35, 18, 0.55); display: flex; justify-content: space-between;
+  }
+  body.mode-hud .term-head { color: var(--hud-cyan); background: rgba(8, 36, 72, 0.65); }
+  #term-out {
+    flex: 1; margin: 0; padding: 10px; overflow-y: auto;
+    font: 12.5px/1.48 var(--mono); white-space: pre-wrap; word-break: break-word; color: #8affc4;
+  }
+  body.mode-hud #term-out { color: #a9efff; }
+
+  .chips { display: flex; gap: 6px; padding: 6px 10px 4px; overflow-x: auto; flex-shrink: 0; }
+  .chip {
+    flex-shrink: 0; border: 1px solid #15663e; background: rgba(0, 255, 136, 0.08);
+    color: var(--mx-green); border-radius: 999px; padding: 4px 10px; font: 11px var(--mono);
+  }
+  body.mode-hud .chip { border-color: #1868ab; background: rgba(0, 229, 255, 0.09); color: var(--hud-cyan); }
+
+  /* Composer */
+  .composer {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 10px 10px; flex-shrink: 0;
+  }
+  #cmd-input {
+    flex: 1; min-width: 0; padding: 11px 12px; border-radius: 10px;
+    background: #010b06; border: 1px solid #1a7a4a; color: var(--mx-green);
+    font: 13px var(--mono); outline: none;
+  }
+  body.mode-hud #cmd-input { background: #020c1a; border-color: #1a78c2; color: #ccf7ff; }
+  .btn-icon {
+    border: 1px solid #1d6d49; background: #062818; color: var(--mx-green);
+    border-radius: 10px; padding: 10px 11px; font-size: 14px;
+  }
+  body.mode-hud .btn-icon { border-color: #1b6eb0; background: #072646; color: var(--hud-cyan); }
+  .btn-send {
+    border: 1px solid var(--mx-green); background: #084426; color: var(--mx-green);
+    border-radius: 10px; padding: 10px 14px; font: 700 12px var(--mono);
+  }
+  body.mode-hud .btn-send { border-color: var(--hud-cyan); background: #083966; color: var(--hud-cyan); }
+</style>
+</head>
+<body class="mode-matrix">
+<canvas id="bg-canvas"></canvas>
+
+<div class="app">
+  <header class="bar">
+    <span class="brand">SHADOW</span>
+    <div class="switch" role="group" aria-label="Select Terminal">
+      <button data-mode="matrix" id="btn-mx" class="active">MATRIX</button>
+      <button data-mode="hud" id="btn-hud">BLUE HUD</button>
+    </div>
+    <div style="display:flex;gap:5px">
+      <button class="mini-btn" id="btn-speak-toggle" title="Speak replies aloud">🔇</button>
+      <button class="mini-btn" id="btn-server" title="Optional server URL">SRV</button>
+    </div>
+  </header>
+
+  <section class="visual">
+    <canvas id="hero-canvas" width="220" height="220"></canvas>
+    <div class="stats">
+      <div class="stat"><span>ENGINE</span><strong>OWN AI</strong></div>
+      <div class="stat"><span>BATTERY</span><strong id="st-bat">—</strong></div>
+      <div class="stat"><span>STATUS</span><strong>ONLINE</strong></div>
+      <div class="stat"><span>VERSION</span><strong>v3.4.0</strong></div>
+    </div>
+  </section>
+
+  <main class="term-wrap">
+    <div class="term-head">
+      <span id="term-label">MATRIX TERMINAL // OWN ENGINE</span>
+      <span id="voice-state">READY</span>
+    </div>
+    <pre id="term-out">SHADOW-CORE-AI v3.4.0 (Standalone Own Engine) ready.
+Seedha baat karo (e.g. "hi shadow", "kaise ho", "yaad rakh mera naam ...", "125*48") ya command chalao ("status", "memory", "help", "clear").</pre>
+  </main>
+
+  <div class="chips">
+    <button class="chip" data-cmd="hi shadow">hi shadow</button>
+    <button class="chip" data-cmd="kaise ho">kaise ho</button>
+    <button class="chip" data-cmd="status">status</button>
+    <button class="chip" data-cmd="memory">memory</button>
+    <button class="chip" data-cmd="help">help</button>
+    <button class="chip" data-cmd="clear">clear</button>
+  </div>
+
+  <form class="composer" id="term-form">
+    <button type="button" class="btn-icon" id="btn-mic" title="Voice input">🎤</button>
+    <input id="cmd-input" type="text" placeholder="Baat karo ya command likho..." autocomplete="off">
+    <button type="submit" class="btn-send">SEND</button>
+  </form>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const out = $("term-out");
+  const input = $("cmd-input");
+  let autoSpeak = localStorage.getItem("shadow_auto_speak") === "1";
+  let mode = (window.ShadowAndroid && ShadowAndroid.getSavedMode) ? ShadowAndroid.getSavedMode() : (localStorage.getItem("shadow_ui_mode") || "matrix");
+  if (mode !== "matrix" && mode !== "hud") mode = "matrix";
+
+  function applyMode(m) {
+    mode = m === "hud" ? "hud" : "matrix";
+    document.body.className = "mode-" + mode;
+    $("btn-mx").classList.toggle("active", mode === "matrix");
+    $("btn-hud").classList.toggle("active", mode === "hud");
+    $("term-label").textContent = mode === "hud" ? "BLUE HUD // OWN ENGINE" : "MATRIX TERMINAL // OWN ENGINE";
+    localStorage.setItem("shadow_ui_mode", mode);
+    if (window.ShadowAndroid && ShadowAndroid.saveMode) ShadowAndroid.saveMode(mode);
+  }
+  applyMode(mode);
+
+  $("btn-mx").addEventListener("click", () => applyMode("matrix"));
+  $("btn-hud").addEventListener("click", () => applyMode("hud"));
+
+  function updateSpeakBtn() {
+    $("btn-speak-toggle").textContent = autoSpeak ? "🔊" : "🔇";
+    $("btn-speak-toggle").classList.toggle("on", autoSpeak);
+  }
+  updateSpeakBtn();
+  $("btn-speak-toggle").addEventListener("click", () => {
+    autoSpeak = !autoSpeak;
+    localStorage.setItem("shadow_auto_speak", autoSpeak ? "1" : "0");
+    if (!autoSpeak && window.ShadowAndroid && ShadowAndroid.stopSpeaking) ShadowAndroid.stopSpeaking();
+    updateSpeakBtn();
+  });
+
+  $("btn-server").addEventListener("click", () => {
+    if (window.ShadowAndroid && ShadowAndroid.openServerDialog) ShadowAndroid.openServerDialog();
+  });
+
+  function refreshBattery() {
+    try {
+      if (window.ShadowAndroid && ShadowAndroid.getBatteryJson) {
+        const b = JSON.parse(ShadowAndroid.getBatteryJson());
+        if (b.available && b.percent >= 0) $("st-bat").textContent = b.percent + "%" + (b.charging ? "⚡" : "");
+      }
+    } catch {}
+  }
+  refreshBattery();
+  setInterval(refreshBattery, 15000);
+
+  function appendLine(userText, replyText) {
+    out.textContent += `\n> ${userText}\n${replyText}\n`;
+    out.scrollTop = out.scrollHeight;
+  }
+
+  function sendCommand(raw) {
+    const text = (raw || "").trim();
+    if (!text) return;
+    if (window.ShadowAndroid && ShadowAndroid.chatOrCommand) {
+      const res = JSON.parse(ShadowAndroid.chatOrCommand(text));
+      if (res.action === "clear") { out.textContent = ""; return; }
+      const reply = res.ok ? (res.output || "") : ("ERROR: " + (res.error || "failed"));
+      appendLine(text, reply);
+      if (autoSpeak && res.ok && reply && ShadowAndroid.speak) {
+        ShadowAndroid.speak(reply.replace(/^SHADOW\s*>\s*/, ""));
+      }
+    } else {
+      appendLine(text, "SHADOW > Standalone browser preview. Install the APK on Android or run bash start.sh for full engine.");
+    }
+  }
+
+  $("term-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const val = input.value;
+    input.value = "";
+    sendCommand(val);
+  });
+  document.querySelectorAll(".chip").forEach((b) => b.addEventListener("click", () => sendCommand(b.dataset.cmd)));
+
+  $("btn-mic").addEventListener("click", () => {
+    if (window.ShadowAndroid && ShadowAndroid.startVoiceInput) {
+      $("voice-state").textContent = "LISTENING";
+      ShadowAndroid.startVoiceInput();
+    } else {
+      $("voice-state").textContent = "NO MIC BRIDGE";
+    }
+  });
+
+  // Callback invoked from native Android SpeechRecognizer
+  window.__onShadowVoiceResult = (spoken) => {
+    $("voice-state").textContent = "READY";
+    if (spoken) {
+      input.value = "";
+      sendCommand(spoken);
+    }
+  };
+  window.__onShadowVoiceError = (err) => {
+    $("voice-state").textContent = "READY";
+    appendLine("[VOICE]", "Mic note: " + err + " — type directly in the box below.");
+  };
+
+  // Matrix digital rain background
+  const bg = $("bg-canvas");
+  const bctx = bg.getContext("2d");
+  const chars = "01SHADOWCOREAI";
+  let drops = [];
+  function resizeBg() {
+    bg.width = window.innerWidth; bg.height = window.innerHeight;
+    drops = Array(Math.max(12, Math.floor(bg.width / 16))).fill(1);
+  }
+  resizeBg();
+  window.addEventListener("resize", resizeBg);
+  setInterval(() => {
+    bctx.fillStyle = "rgba(2, 6, 4, 0.09)";
+    bctx.fillRect(0, 0, bg.width, bg.height);
+    bctx.fillStyle = mode === "hud" ? "#00e5ff" : "#00ff88";
+    bctx.font = "13px monospace";
+    for (let i = 0; i < drops.length; i++) {
+      bctx.fillText(chars[Math.floor(Math.random() * chars.length)], i * 16, drops[i] * 16);
+      if (drops[i] * 16 > bg.height && Math.random() > 0.97) drops[i] = 0;
+      drops[i]++;
+    }
+  }, 70);
+
+  // Hero Canvas: 3D Globe in Matrix mode, Concentric Arc HUD in Blue HUD mode
+  const hc = $("hero-canvas");
+  const hctx = hc.getContext("2d");
+  let t = 0;
+  function drawHero() {
+    const w = hc.width, h = hc.height, cx = w / 2, cy = h / 2;
+    hctx.clearRect(0, 0, w, h);
+    if (mode === "matrix") {
+      const r = 82;
+      hctx.strokeStyle = "rgba(0,255,136,0.75)";
+      hctx.lineWidth = 1.6;
+      hctx.beginPath(); hctx.arc(cx, cy, r, 0, Math.PI * 2); hctx.stroke();
+      for (let lat = -60; lat <= 60; lat += 30) {
+        const lr = Math.cos((lat * Math.PI) / 180) * r;
+        const ly = cy + Math.sin((lat * Math.PI) / 180) * r;
+        hctx.strokeStyle = "rgba(0,255,136,0.28)";
+        hctx.beginPath(); hctx.ellipse(cx, ly, lr, lr * 0.22, 0, 0, Math.PI * 2); hctx.stroke();
+      }
+      for (let i = 0; i < 6; i++) {
+        const a = t * 0.6 + (i * Math.PI) / 6;
+        hctx.strokeStyle = "rgba(0,255,136,0.42)";
+        hctx.beginPath(); hctx.ellipse(cx, cy, Math.abs(Math.cos(a)) * r, r, 0, 0, Math.PI * 2); hctx.stroke();
+      }
+      hctx.fillStyle = "#00ff88";
+      hctx.font = "700 12px monospace";
+      hctx.textAlign = "center";
+      hctx.fillText("OWN AI", cx, cy + 4);
+    } else {
+      hctx.save(); hctx.translate(cx, cy); hctx.rotate(t * 0.35);
+      for (let i = 0; i < 28; i++) {
+        hctx.rotate((Math.PI * 2) / 28);
+        hctx.strokeStyle = i % 2 === 0 ? "#00e5ff" : "rgba(30,144,255,0.35)";
+        hctx.lineWidth = i % 2 === 0 ? 2 : 1;
+        hctx.beginPath(); hctx.moveTo(84, 0); hctx.lineTo(93, 0); hctx.stroke();
+      }
+      hctx.restore();
+      [[74, 0.8, 3, 2.0, "#00e5ff"], [60, -1.0, 3.5, 2.3, "#1e90ff"], [46, 1.3, 2, 2.9, "#00e5ff"]].forEach(([r, s, lw, sp, col]) => {
+        hctx.strokeStyle = col; hctx.lineWidth = lw;
+        hctx.beginPath(); hctx.arc(cx, cy, r, t * s, t * s + sp); hctx.stroke();
+        hctx.beginPath(); hctx.arc(cx, cy, r, t * s + Math.PI, t * s + Math.PI + sp * 0.55); hctx.stroke();
+      });
+      hctx.fillStyle = "#ccf7ff";
+      hctx.font = "700 12px monospace";
+      hctx.textAlign = "center";
+      hctx.fillText("SHADOW", cx, cy + 4);
+    }
+    t += 0.025;
+    requestAnimationFrame(drawHero);
+  }
+  requestAnimationFrame(drawHero);
+})();
+</script>
+</body>
+</html>

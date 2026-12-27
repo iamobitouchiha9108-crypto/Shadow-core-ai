@@ -163,8 +163,15 @@ body.ui-hud #panel-matrix { display: none; }
 }
 .matrix-out {
   background: #010804; border: 1px solid #125634; color: #7dffba;
-  min-height: 150px; max-height: 230px; flex: 1;
+  min-height: 180px; max-height: 300px; flex: 1;
 }
+.tall-deck-out { min-height: 220px; max-height: 340px; }
+.hud-out {
+  background: #010814; border: 1px solid #155c99; color: #9eeaff;
+  min-height: 165px; max-height: 260px; flex: 1;
+}
+.hud-term-box { display: flex; flex-direction: column; gap: 8px; }
+.cyan-glyph { color: var(--hud-cyan); }
 .tall-term { min-height: 390px; max-height: 62vh; }
 .term-form { display: flex; align-items: center; gap: 8px; }
 .prompt-glyph { color: var(--mx-green); font: 700 15px var(--mono); }

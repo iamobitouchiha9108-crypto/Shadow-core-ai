@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.4.0 — 2026-12-27
+- **Single persistent terminal mode:** Only ONE terminal stays active (`MATRIX TERMINAL` or `BLUE HUD`, persisted across reloads); removed duplicate `DUAL SCREEN` clutter and duplicate sidebar `Terminal` tab.
+- **Direct AI conversation inside the terminal:** Both Matrix and Blue HUD terminals now support direct Hinglish/Hindi/Urdu/English chat and voice input (`🎤`) alongside safe system commands.
+- **Built-in SHADOW Own AI Engine (`shadow_core/own_engine.py`):** Pure-stdlib BM25 retrieval + owner-teachable memory (`yaad rakh ...`, `seekh lo ...`, `remember ...`, `learn ...`) + multilingual dialogue + curated offline knowledge base — **zero Ollama dependency**.
+- **Standalone Android APK (`dist/shadow-core-ai-v3.4.0-standalone.apk`):** Bundles the single-terminal UI, native Java `ShadowOwnBrain`, persistent local memory, real battery/device info, native Android `SpeechRecognizer` mic input, and `TextToSpeech` voice output — works **standalone without Termux** (optional `SRV` button connects to any self-hosted backend). Verified v2+v3 APK signatures via `apksigner`.
+
 ## 3.3.0 — 2026-12-27
 - Universal one-click installation scripts for Android Termux, Linux, macOS (`install.sh`, `start.sh`, `stop.sh`, `update.sh`, `rollback.sh`, `uninstall.sh`) and Windows PowerShell (`install.ps1`, `start.ps1`, `stop.ps1`, `update.ps1`, `uninstall.ps1`).
 - Added `.env.example`, `VERSION`, `INSTALLATION.md`, `MIGRATION.md`, and Linux `systemd` user unit template.

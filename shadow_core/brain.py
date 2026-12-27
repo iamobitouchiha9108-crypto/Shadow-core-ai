@@ -139,10 +139,12 @@ def _read_image_dimensions(data: bytes) -> str:
 
 
 def get_ai_config() -> dict:
-    provider = get_setting("ai_provider", "local_assistant")
+    provider = get_setting("ai_provider", "shadow_own")
+    if provider == "local_assistant":
+        provider = "shadow_own"
     return {
         "provider": provider,
-        "model": get_setting("ai_model", "shadow-local-v3"),
+        "model": get_setting("ai_model", "shadow-own-v3.4"),
         "base_url": get_setting("ai_base_url", ""),
         "temperature": float(get_setting("ai_temperature", "0.3") or "0.3"),
         "truthfulness_strict": get_setting("ai_truthfulness_strict", "1") == "1",
@@ -150,10 +152,10 @@ def get_ai_config() -> dict:
         "has_openai_key": bool(get_secret("ai_api_key")),
         "has_gemini_key": bool(get_secret("gemini_api_key")),
         "available_providers": [
-            {"id": "local_assistant", "name": "Local Offline Assistant (Built-in)", "requires_internet": False},
-            {"id": "ollama", "name": "Ollama (Local LLM Server)", "requires_internet": False},
-            {"id": "openai_compatible", "name": "OpenAI-Compatible API (OpenAI/Groq/OpenRouter/LM Studio)", "requires_internet": True},
-            {"id": "gemini", "name": "Google Gemini API", "requires_internet": True},
+            {"id": "shadow_own", "name": "SHADOW Own Engine (Built-in, Zero External Setup)", "requires_internet": False},
+            {"id": "openai_compatible", "name": "ChatGPT / OpenAI-Compatible API (Optional)", "requires_internet": True},
+            {"id": "gemini", "name": "Google Gemini API (Optional)", "requires_internet": True},
+            {"id": "ollama", "name": "Ollama (Optional External Local LLM)", "requires_internet": False},
         ],
     }
 
@@ -161,11 +163,11 @@ def get_ai_config() -> dict:
 def update_ai_config(provider: str | None = None, model: str | None = None,
                      base_url: str | None = None, temperature: float | None = None,
                      truthfulness_strict: bool | None = None) -> dict:
-    valid_providers = {"local_assistant", "ollama", "openai_compatible", "gemini"}
+    valid_providers = {"shadow_own", "local_assistant", "ollama", "openai_compatible", "gemini"}
     if provider is not None:
         if provider not in valid_providers:
             raise ValueError(f"Unsupported provider. Choose from: {', '.join(sorted(valid_providers))}")
-        set_setting("ai_provider", provider)
+        set_setting("ai_provider", "shadow_own" if provider == "local_assistant" else provider)
     if model is not None:
         set_setting("ai_model", str(model).strip()[:100])
     if base_url is not None:
@@ -391,7 +393,7 @@ def _generate_with_provider(prompt: str, history: list[dict], system_prompt: str
         except Exception as exc:
             return None, {"provider": "gemini", "error": f"Gemini API request failed: {exc}", "mode": "online"}
 
-    return None, {"provider": "local_assistant", "model": "shadow-local-v3", "mode": "offline"}
+    return None, {"provider": "shadow_own", "model": "shadow-own-v3.4", "mode": "offline"}
 
 
 def _local_truthful_reply(text: str, lang_info: dict, intent_info: dict,
@@ -440,7 +442,6 @@ def _local_truthful_reply(text: str, lang_info: dict, intent_info: dict,
             f"I received attachment `{attachment['filename']}` ({attachment['kind']}, {attachment['size_bytes']} bytes).\n"
             f"Note: {attachment['note']}\n"
             + (f"\nPreview:\n```\n{preview}\n```" if preview else "")
-            + "\n\nFor deeper analysis or image vision, configure Ollama or an external AI provider in Owner Settings."
         )
 
     # 5. Communication intent guidance (never fakes sending!)
@@ -449,87 +450,33 @@ def _local_truthful_reply(text: str, lang_info: dict, intent_info: dict,
             msg = (
                 "Samajh gaya — aap WhatsApp message check/reply karna chahte hain.\n"
                 "Honest status: Main bina authorization aur configured official API ke WhatsApp message khud send nahi karunga.\n"
-                "Aap **Communications → WhatsApp** section me jaakar conversation import/review karein aur draft prepare karein; "
-                "ya agar WhatsApp Business Cloud API configured hai toh owner approval ke baad reply send hoga."
+                "Aap **Communications → WhatsApp** section me jaakar conversation import/review karein aur draft prepare karein."
             )
         else:
             msg = (
                 "Understood — you asked to read/reply to a WhatsApp message.\n"
                 "Honest status: No message was sent yet. Open **Communications → WhatsApp** to inspect accessible messages, "
-                "generate a reply draft, and approve sending (via official WhatsApp Business API or manual `wa.me` handoff)."
+                "generate a reply draft, and approve sending (or use manual `wa.me` handoff)."
             )
         return msg + ("\n\n" + "\n".join(notes) if notes else "")
 
     if intent == "instagram_reply":
         return (
-            "Honest status: No Instagram message was read or sent from this chat command.\n"
-            "Open **Communications → Instagram** to manage authorized DM drafts or configure the official Meta Instagram Messaging API."
+            "Honest status: No Instagram message was read or sent from this command.\n"
+            "Open **Communications → Instagram** to manage authorized DM drafts or official Meta Instagram API setup."
             + ("\n\n" + "\n".join(notes) if notes else "")
         )
 
     if intent == "sms_action":
         return (
             "Honest status: No SMS was sent.\n"
-            "SMS reading/sending requires **Termux API (`termux-sms-list` / `termux-sms-send`)** or a paired Android companion with granted SMS permissions. Open **Communications → SMS & Calls**."
+            "SMS reading/sending requires **Termux API (`termux-sms-list` / `termux-sms-send`)** or a paired Android companion with granted SMS permissions."
         )
 
-    # 6. Memory / Train context hits
-    if memories or train_docs:
-        lines = []
-        if is_hi:
-            lines.append("Local offline mode me main sirf verified local data aur approved memory/training records se jawab de sakta hoon:")
-        else:
-            lines.append("Running in **local offline mode** — here is verified matching context from your approved memory and TRAIN MODE records:")
-        for m in memories[:3]:
-            lines.append(f"- **Memory [{m['category']}]:** {m['content']}")
-        for d in train_docs[:3]:
-            lines.append(f"- **Train [{d['kind']}] {d['title']}:** {d['content'][:240]}")
-        lines.append("\nNote: For open-ended reasoning or natural multilingual generation, configure **Ollama** (offline) or an API provider in **Owner Settings → AI Model**.")
-        if notes:
-            lines.extend(["", *notes])
-        return "\n".join(lines)
-
-    # 7. Honest default response
-    if code == "hi":
-        base = (
-            "मैं अभी **Local Offline Assistant** मोड में हूँ और मेरे पास अभी कोई बाहरी AI मॉडल (Ollama/OpenAI/Gemini) कनेक्ट नहीं है।\n"
-            "इसलिए मैं गलत या काल्पनिक जानकारी नहीं दूँगा। आप मुझसे ये वास्तविक काम कर सकते हैं:\n"
-            "- सिस्टम स्टेटस, बैटरी, डिस्क, मेमोरी और डायग्नोस्टिक्स चेक करना\n"
-            "- सुरक्षित गणितीय गणना (जैसे `125 * 48`)\n"
-            "- सेव की गई मेमोरी और TRAIN MODE दस्तावेज़ खोजना\n"
-            "- फ़ाइल अपलोड करके टेक्स्ट/मेटाडेटा पढ़ना\n"
-            "- WhatsApp / Instagram / SMS के लिए ड्राफ्ट तैयार करना\n\n"
-            "पूर्ण AI बातचीत और अनुवाद के लिए **Owner Control Panel → AI Model** में Ollama (लोकल) या API प्रदाता सेट करें।"
-        )
-    elif code in ("hi-latn", "ur-latn"):
-        base = (
-            "Main abhi **Local Offline Mode** mein hoon (koi local Ollama ya external LLM API configured nahi hai).\n"
-            "Truthfulness rule ke mutabik main bina jaankari ke koi fake answer nahi banaunga.\n"
-            "Abhi main ye real kaam kar sakta hoon:\n"
-            "- System status, RAM, disk, battery check karna (`system status`)\n"
-            "- Accurate math calculations (e.g., `250 * 18`)\n"
-            "- Approved memory aur TRAIN MODE records search karna\n"
-            "- Uploaded files ka text/metadata padhna\n"
-            "- WhatsApp / Instagram / SMS reply drafts prepare karna\n\n"
-            "Advanced multilingual AI responses ke liye **Owner Control Panel → AI Model** me Ollama ya API provider configure karein."
-        )
-    elif code == "ur":
-        base = (
-            "میں اس وقت **لوکل آف لائن اسسٹنٹ** موڈ میں ہوں اور کوئی بیرونی یا لوکل AI ماڈل (Ollama/OpenAI/Gemini) منسلک نہیں ہے۔\n"
-            "دیانتداری کے اصول کے تحت میں فرضی جواب نہیں دوں گا۔ آپ سسٹم اسٹیٹس، حساب، محفوظ میموری، فائلیں اور پیغام کے ڈرافٹس استعمال کر سکتے ہیں۔"
-        )
-    else:
-        base = (
-            "I am currently running in **Local Offline Assistant** mode without an attached LLM (Ollama, OpenAI-compatible API, or Gemini).\n"
-            "Under SHADOW's truthfulness policy, I won't guess or invent an answer I cannot verify.\n"
-            "Right now I can perform real verified tasks:\n"
-            "- System telemetry & security diagnostics (`system status`)\n"
-            "- Safe exact calculations (e.g., `125 * 48`)\n"
-            "- Search approved long-term memory & TRAIN MODE records\n"
-            "- Read uploaded text/code/image metadata\n"
-            "- Draft authorized WhatsApp, Instagram, and SMS replies\n\n"
-            "To enable full reasoning & natural multilingual replies, configure **Ollama** (local offline) or an API provider in **Owner Control Panel → AI Model**."
-        )
+    # 6. SHADOW Own Built-in Engine (zero Ollama!)
+    from .own_engine import generate_own_reply
+    own = generate_own_reply(text, memories=memories, train_docs=train_docs)
+    base = own["reply"]
     return base + ("\n\n" + "\n".join(notes) if notes else "")
 
 
@@ -635,7 +582,7 @@ def translate_text(text: str, target_language: str) -> dict:
         "target_language": target_language,
         "target_language_name": target_name,
         "result": "",
-        "error": meta.get("error") or "Translation requires configuring Ollama (local) or an external AI provider in Owner Settings.",
+        "error": meta.get("error") or "Full neural translation requires an optional cloud provider in Owner Settings.",
         "provider": meta.get("provider"),
     }
 
@@ -703,5 +650,5 @@ def summarize_text(text: str, max_sentences: int = 3) -> dict:
     return {
         "summary": " • ".join(picked),
         "method": "extractive_offline",
-        "note": "Offline extractive summary (configure Ollama or API provider for abstractive AI summaries).",
+        "note": "Generated by SHADOW Own extractive summarizer.",
     }

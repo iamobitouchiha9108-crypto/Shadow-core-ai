@@ -273,8 +273,8 @@ def initialize():
             "owner_id": "",
             "security_lock": "0",
             "operating_mode": config.OPERATING_MODE,
-            "ai_provider": "local_assistant",
-            "ai_model": "shadow-local-v3",
+            "ai_provider": "shadow_own",
+            "ai_model": "shadow-own-v3.4",
             "ai_base_url": "",
             "ai_temperature": "0.3",
             "ai_truthfulness_strict": "1",
@@ -285,11 +285,15 @@ def initialize():
             "whatsapp_phone_number_id": "",
             "whatsapp_business_account_id": "",
             "instagram_user_id": "",
-            "default_ui_mode": "dual",
+            "default_ui_mode": "matrix",
             "alert_ack_id": "0",
         }
         for key, value in defaults.items():
             db.execute("INSERT OR IGNORE INTO settings(key,value) VALUES(?,?)", (key, value))
+        # Upgrade legacy default provider to SHADOW Own built-in engine seamlessly
+        db.execute("UPDATE settings SET value='shadow_own' WHERE key='ai_provider' AND value='local_assistant'")
+        db.execute("UPDATE settings SET value='shadow-own-v3.4' WHERE key='ai_model' AND value='shadow-local-v3'")
+        db.execute("UPDATE settings SET value='matrix' WHERE key='default_ui_mode' AND value='dual'")
 
         for perm_key, label, category, enabled, desc, native in DEFAULT_PERMISSIONS:
             db.execute(

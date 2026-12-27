@@ -234,8 +234,30 @@ def execute_command(raw_cmd: str, is_owner_authenticated: bool = False) -> dict:
         except Exception as exc:
             return {"ok": False, "command": cmdline, "error": str(exc)}
 
-    return {
-        "ok": False,
-        "command": cmdline,
-        "error": f"Unknown command '{cmd}'. Arbitrary shell commands are disabled for web security. Type 'help' for supported commands.",
-    }
+    # Block destructive/privileged shell patterns explicitly (never pretend to run them)
+    _blocked_shell = {"rm", "sudo", "su", "chmod", "chown", "dd", "mkfs", "shutdown", "reboot", "kill", "killall", "wget", "curl", "nc", "nmap", "bash", "sh"}
+    if cmd in _blocked_shell:
+        return {
+            "ok": False,
+            "command": cmdline,
+            "error": f"Shell command '{cmd}' is blocked for web security. Type 'help' for safe commands, or talk naturally to SHADOW.",
+        }
+
+    # Natural conversation right inside the terminal via SHADOW's OWN built-in AI brain!
+    try:
+        from .brain import chat as ai_chat
+        res = ai_chat(cmdline, source="terminal")
+        reply = res["assistant_message"]["content"]
+        return {
+            "ok": True,
+            "command": cmdline,
+            "mode": "chat",
+            "output": f"SHADOW > {reply}",
+            "language": res.get("detected_language", {}),
+        }
+    except Exception as exc:
+        return {
+            "ok": False,
+            "command": cmdline,
+            "error": f"Could not process message: {exc}",
+        }

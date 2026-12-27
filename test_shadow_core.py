@@ -247,7 +247,7 @@ class ShadowCoreUpgradeTests(unittest.TestCase):
             self.assertEqual(r.status, 200)
             self.assertIn("MATRIX TERMINAL", html_body)
             self.assertIn("BLUE HUD", html_body)
-            self.assertIn("DUAL SCREEN", html_body)
+            self.assertNotIn("DUAL SCREEN", html_body)
             self.assertEqual(r.headers.get("X-Frame-Options"), "DENY")
 
         # Static assets served
@@ -294,7 +294,7 @@ class ShadowCoreUpgradeTests(unittest.TestCase):
     def test_14_updater_and_version_api(self):
         st, ver, _ = self._http_json("GET", "/api/version")
         self.assertEqual(st, 200)
-        self.assertEqual(ver["version"], "3.3.0")
+        self.assertEqual(ver["version"], "3.4.0")
         self.assertTrue(ver["compatibility"]["python_ok"])
         self.assertIn("release_notes_preview", ver)
 
@@ -318,6 +318,24 @@ class ShadowCoreUpgradeTests(unittest.TestCase):
         self.assertEqual(st, 200)
         self.assertTrue(prefs["auto_update_check"])
         self.assertFalse(prefs["auto_update_enabled"])
+
+    def test_15_own_engine_and_terminal_chat(self):
+        # Direct Hinglish conversation right inside terminal — NO Ollama mention!
+        hi = execute_command("hi shadow")
+        self.assertTrue(hi["ok"])
+        self.assertEqual(hi.get("mode"), "chat")
+        self.assertNotIn("ollama", hi["output"].lower())
+
+        # Teach SHADOW right from the terminal and verify retrieval
+        learned = execute_command("seekh lo mera favourite color neon green hai")
+        self.assertTrue(learned["ok"])
+        recall = execute_command("mera favourite color kya hai")
+        self.assertTrue(recall["ok"])
+        self.assertIn("neon green", recall["output"].lower())
+
+        # Destructive shell commands stay blocked
+        blocked = execute_command("rm -rf /")
+        self.assertFalse(blocked["ok"])
 
 
 if __name__ == "__main__":
